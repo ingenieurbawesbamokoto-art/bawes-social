@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BAWES SOCIAL</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--gold:#e6b84b;--bg:#08111f;--panel:#142238;--muted:#aab6c8;--line:#29394e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:white;font-family:Arial,sans-serif}
+header{background:#101d30;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:12px;font-size:23px;font-weight:bold;color:var(--gold)}.logo img{width:52px;height:52px;object-fit:contain;border-radius:50%;border:2px solid var(--gold)}
+main{max-width:850px;margin:22px auto;padding:12px}
+.panel,.post{background:var(--panel);padding:20px;border-radius:14px;margin-bottom:17px;border:1px solid var(--line)}
+h1,h2,h3{margin-top:0}
+h1,h2{color:var(--gold)}
+p{color:var(--muted);line-height:1.6}
+label{display:block;margin-top:12px;font-size:14px}
+input,textarea,select{width:100%;padding:12px;margin-top:7px;border-radius:8px;border:1px solid #35465d;background:#091525;color:white;font-size:15px}
+textarea{min-height:90px;resize:vertical}
+button,.btn{border:0;border-radius:8px;padding:11px 16px;background:var(--gold);color:#111;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block}
+button:disabled{opacity:.5;cursor:not-allowed}
+.secondary{background:#26364b;color:white}
+.danger{background:#713b46;color:white}
+#status{background:#1c2b40;padding:13px;border-radius:8px;margin-bottom:15px;white-space:pre-wrap}
+.hidden{display:none!important}
+.cover{height:170px;background:#26364b center/cover no-repeat;border-radius:10px}
+.avatar{width:100px;height:100px;border-radius:50%;border:4px solid var(--panel);object-fit:cover;background:#34445a;margin:-45px 0 0 18px;position:relative}
+.profile-name{font-size:23px;margin:12px 0 5px}
+
+.profile-card{padding:12px;overflow:hidden}
+.profile-card .cover{height:230px;border-radius:12px}
+.profile-card .avatar{width:116px;height:116px;margin:-58px 0 0 20px;border-width:5px}
+.profile-card .profile-name{font-size:25px;margin:12px 0 4px}
+.profile-card .username{font-size:14px}
+.profile-card #profileBio{margin:10px 0}
+.profile-stats{display:flex;gap:28px;border-top:1px solid var(--line);margin-top:14px;padding-top:13px}
+.profile-stats div{display:flex;flex-direction:column;gap:3px}
+.profile-stats strong{font-size:19px;color:white}
+.profile-stats span{font-size:13px;color:var(--muted)}
+/* Photos de profil et commandes caméra */
+.profile-photo-click{display:block;padding:0;border:0;background:transparent;width:100%;text-align:left}
+.profile-photo-click:focus-visible,.camera-button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.profile-card .cover.profile-photo-click{cursor:zoom-in}
+.avatar-wrap{position:relative;width:max-content;max-width:100%;margin:-58px 0 0 20px}
+.profile-card .avatar-wrap .avatar{display:block;margin:0;cursor:zoom-in}
+.camera-button{position:absolute;right:2px;bottom:2px;width:36px;height:36px;padding:0;border:3px solid var(--panel);border-radius:50%;background:var(--gold);color:#111;font-size:18px;display:grid;place-items:center;z-index:2}
+.cover-edit-wrap{position:relative}
+.cover-camera-button{position:absolute;right:12px;bottom:12px;width:38px;height:38px;padding:0;border:3px solid var(--panel);border-radius:50%;background:var(--gold);color:#111;font-size:18px;display:grid;place-items:center;z-index:2}
+.photo-edit-menu{position:absolute;z-index:5;right:0;top:calc(100% + 7px);width:min(260px,85vw);padding:12px;background:#0b1728;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px #0009}
+.photo-edit-menu label{margin-top:0}
+.photo-edit-menu select{margin:6px 0 10px}
+.photo-edit-menu button{width:100%}
+.hidden-photo-input{display:none!important}
+#workspace.external-profile-mode>.panel:not(#externalProfilePanel){display:none!important}
+#externalProfilePanel{padding:14px}
+#externalProfilePanel .profile-card{padding:0}
+#externalProfilePanel .profile-card .cover{height:230px}
+#externalProfilePanel .profile-card .avatar{cursor:zoom-in}
+@media(max-width:520px){
+ .avatar-wrap{margin-top:-48px;margin-left:16px}
+ .camera-button{width:33px;height:33px}
+ .cover-camera-button{width:35px;height:35px}
+ #externalProfilePanel .profile-card .cover{height:175px}
+}
+@media(max-width:520px){
+ .profile-card .cover{height:175px}
+ .profile-card .avatar{width:96px;height:96px;margin-top:-48px}
+ .profile-card .profile-name{font-size:22px}
+ .profile-stats{gap:22px}
+}
+
+.profile-history{margin-top:18px}
+.profile-history h3{font-size:17px;margin:12px 0}
+.profile-history-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.profile-history-item{background:#0b1728;border:1px solid var(--line);border-radius:10px;padding:8px;min-width:0}
+.profile-history-item img{width:100%;height:130px;object-fit:cover;border-radius:7px}
+.profile-history-item p,.profile-history-empty{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+@media(min-width:600px){.profile-history-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
+.photo-viewer{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.96);display:none;align-items:center;justify-content:center;padding:14px}
+.photo-viewer.open{display:flex}
+.photo-viewer-content{width:100%;max-width:900px;max-height:95dvh;display:flex;flex-direction:column;gap:12px}
+.photo-viewer-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.photo-viewer-top strong{color:white}
+.photo-viewer-image-wrap{width:100%;height:min(72dvh,720px);overflow:auto;display:flex;align-items:center;justify-content:center;background:#05080d;border-radius:10px;touch-action:pan-x pan-y}
+.photo-viewer-image{max-width:100%;max-height:100%;object-fit:contain;transform:scale(1);transform-origin:center;transition:transform .15s}
+.photo-viewer-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.photo-viewer-actions button{flex:1;min-width:110px}
+.photo-viewer-close{background:#35445a;color:white}
+.photo-thumb-button{display:block;width:100%;padding:0;background:transparent;border:0}
+.photo-thumb-button img{cursor:zoom-in}
+.photo-zoom-label{color:#cbd5e1;text-align:center;font-size:12px}
+
+.username{color:var(--gold)}
+.nav{display:flex;gap:8px;flex-wrap:wrap}
+.post-head{display:flex;align-items:center;gap:12px;margin-bottom:13px}
+.post-avatar{width:43px;height:43px;border-radius:50%;object-fit:cover;background:#34445a}
+.post-author{font-weight:bold}
+.post-date{font-size:12px;color:var(--muted);margin-top:5px}
+.post-content{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;margin:12px 0}
+.post-media{display:block;max-width:100%;max-height:430px;object-fit:contain;border-radius:10px;margin:12px auto}
+.media-upload-panel{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#0d1a2b}
+.media-hint{font-size:13px;margin:9px 0}
+.media-preview{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px}
+.media-preview-item{min-width:0;padding:8px;background:#091525;border:1px solid var(--line);border-radius:9px}
+.media-preview-item img,.media-preview-item video{width:100%;max-height:180px;object-fit:contain;border-radius:6px}
+.media-preview-item audio{width:100%;max-width:100%}
+.media-preview-item small{display:block;overflow-wrap:anywhere;color:var(--muted);margin-top:6px}
+.media-preview-item button{margin-top:8px;padding:7px 10px}
+
+.post-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.post-actions button{padding:9px 13px}
+.like-active{background:#a83f55;color:white}
+.comment-list{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+.comment{padding:9px 0;border-bottom:1px solid #29394e}
+.comment strong{color:var(--gold)}
+.comment small{color:var(--muted)}
+.comment-form{display:flex;gap:8px;margin-top:12px}
+.comment-form input{margin:0;min-width:0}
+.comment-form button{white-space:nowrap}
+.feed-empty{text-align:center;padding:28px;color:var(--muted)}
+footer{text-align:center;color:#718096;padding:25px;font-size:13px}
+@media(max-width:520px){
+main{margin:10px auto;padding:9px}
+.panel,.post{padding:15px}
+.logo{font-size:20px}
+.comment-form{flex-direction:column}
+.comment-form button{width:100%}
+}
+
+  /* BAWES SOCIAL ACCUEIL V1 */
+.home-v1{margin-bottom:18px}
+.home-welcome{display:flex;align-items:center;gap:15px;padding:20px 18px;margin-bottom:15px;border:1px solid #344765;border-radius:16px;background:linear-gradient(130deg,#142b4b,#101a2d 72%,#26334a)}
+.home-brand-mark{width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;border:2px solid var(--gold);border-radius:50%;color:var(--gold);font-size:34px;font-weight:900;box-shadow:0 0 0 4px #e6b84b20}
+.home-eyebrow{font-size:10px;letter-spacing:1.5px;color:var(--gold);font-weight:bold}
+.home-welcome h1{font-size:23px;margin:5px 0;color:#fff}
+.home-welcome p{margin:0;font-size:13px}
+.home-composer{display:grid;grid-template-columns:42px 1fr;gap:10px;align-items:center}
+.composer-avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#243c60;color:var(--gold);font-weight:bold;border:1px solid var(--gold)}
+.composer-prompt{background:#0b1728;color:#c6d0df;border:1px solid #35465d;border-radius:24px;text-align:left;font-weight:normal;min-height:44px}
+.composer-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;padding-top:5px;border-top:1px solid var(--line)}
+.composer-actions button{flex:1;min-width:85px}
+.home-section-heading,.home-feed-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.home-section-heading h2,.home-feed-heading h2{margin:0 0 4px;font-size:20px}
+.home-section-heading p,.home-feed-heading p{margin:0;font-size:13px}
+.coming-label{font-size:11px;color:var(--gold);border:1px solid #806b38;border-radius:20px;padding:6px 9px;white-space:nowrap}
+.stories-strip{display:flex;gap:11px;overflow-x:auto;padding:14px 2px 8px;scrollbar-width:thin}
+.story-tile{min-width:112px;width:112px;height:154px;border-radius:13px;border:1px solid #3b4b62;background:#0c192b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:10px;text-align:center}
+.story-tile strong{font-size:12px}
+.story-tile small{font-size:10px;color:var(--muted);font-weight:normal}
+.story-add{border-style:dashed;background:#172943}
+.story-plus{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#111;font-size:27px}
+.story-ring{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;border:3px solid var(--gold);color:var(--gold);font-size:22px;font-weight:bold}
+.stories-note{font-size:11px;margin:5px 0 0}
+.home-feed-heading{padding:5px 3px 12px}
+.social-bottom-nav{position:fixed;z-index:1000;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;padding:7px 4px calc(7px + env(safe-area-inset-bottom));background:#0b1525f5;border-top:1px solid #35465d;backdrop-filter:blur(12px)}
+.social-bottom-nav button{background:transparent;color:#c5d0df;padding:7px 2px 5px;border-radius:9px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;min-width:0}
+.social-bottom-nav button span{font-size:18px;line-height:1.1}
+.social-bottom-nav button.active{background:#263b58;color:var(--gold)}
+body{padding-bottom:76px}
+@media(max-width:520px){.home-welcome{padding:15px 12px}.home-welcome h1{font-size:19px}.home-brand-mark{width:49px;height:49px;flex-basis:49px}.home-section-heading h2,.home-feed-heading h2{font-size:18px}.social-bottom-nav button{font-size:9px}}
+
+
+#logoutButton{display:none}
+
+/* BAWES_FACEBOOK_STYLE_V3 */
+#bawesV3Header{
+  position:sticky;top:0;z-index:9999;
+  min-height:66px;padding:9px 4%;
+  display:flex;align-items:center;gap:22px;
+  background:#fff;border-bottom:1px solid #ddd;
+  box-shadow:0 2px 5px rgba(0,0,0,.08);
+  color:#172747;
+}
+.b3-brand{display:flex;align-items:center;gap:10px;min-width:210px}
+.b3-brand img{width:44px;height:44px;object-fit:contain;border-radius:50%}
+.b3-brand strong{font-size:19px;color:#172747}
+.b3-search{
+  background:#f0f2f5;border-radius:28px;padding:13px 18px;
+  color:#65676b;flex:1;max-width:480px;font-size:14px
+}
+.b3-header-actions{margin-left:auto;display:flex;gap:12px}
+.b3-header-actions a{
+  width:42px;height:42px;border-radius:50%;background:#f0f2f5;
+  display:grid;place-items:center;text-decoration:none;
+  color:#172747;font-size:23px
+}
+#bawesV3Stories{
+  display:flex;gap:12px;overflow-x:auto;padding:17px;
+  max-width:700px;margin:18px auto;background:#fff;
+  border-radius:12px;box-shadow:0 1px 3px #00000018
+}
+.b3-story{
+  flex:0 0 105px;height:155px;border-radius:12px;
+  background:linear-gradient(155deg,#172747,#315a91);
+  color:white;display:flex;flex-direction:column;
+  justify-content:space-between;align-items:center;
+  padding:12px 6px;text-align:center;font-size:12px;
+  overflow:hidden
+}
+.b3-story-picture{
+  width:48px;height:48px;border-radius:50%;
+  display:grid;place-items:center;background:#e7a928;
+  color:#172747;font-size:25px;font-weight:bold;
+  border:3px solid white
+}
+.b3-create{background:linear-gradient(155deg,#f5f6f8,#dce4f1);color:#172747}
+.b3-create .b3-story-picture{background:#172747;color:#fff}
+#bawesV3Left,#bawesV3Right{
+  position:fixed;top:90px;width:225px;z-index:10;
+  padding:14px;background:transparent;color:#172747
+}
+#bawesV3Left{left:12px}
+#bawesV3Right{right:12px}
+.b3-side-title{font-weight:800;padding:10px 8px;color:#172747}
+#bawesV3Left a{
+  display:block;padding:13px 10px;margin:3px 0;
+  text-decoration:none;color:#26364f;font-weight:600;
+  border-radius:9px
+}
+#bawesV3Left a:hover{background:#e8edf5}
+.b3-side-note{font-size:11px;color:#777;padding:15px 8px;line-height:1.6}
+.b3-right-card{
+  background:white;border-radius:10px;padding:14px;margin:8px 0;
+  font-size:13px;line-height:1.5;box-shadow:0 1px 3px #00000012
+}
+#homeV1{padding-top:8px}
+#feed{
+  max-width:680px;margin:18px auto!important;
+}
+#feed>*,#feed article{
+  border-radius:12px!important;
+}
+#socialBottomNav{
+  z-index:10000!important;
+  background:#fff!important;
+  box-shadow:0 -2px 12px #00000012!important;
+}
+@media(max-width:1050px){
+  #bawesV3Left,#bawesV3Right{display:none}
+}
+@media(max-width:600px){
+  #bawesV3Header{padding:8px 10px;gap:8px;min-height:58px}
+  .b3-brand{min-width:0;gap:6px}
+  .b3-brand img{width:36px;height:36px}
+  .b3-brand strong{font-size:14px}
+  .b3-search{font-size:0;padding:11px;flex:0 0 40px}
+  .b3-search:first-letter{font-size:20px}
+  .b3-header-actions{gap:5px}
+  .b3-header-actions a{width:35px;height:35px;font-size:19px}
+  #bawesV3Stories{margin:10px 0;padding:10px;border-radius:0}
+  .b3-story{flex-basis:92px;height:135px}
+  #feed{margin:10px 0!important;max-width:100%}
+}
+
+
+  /* BAWES_SOCIAL_V4_CLEAN */
+:root{--b4-blue:#1877f2;--b4-navy:#172747;--b4-gold:#e7a928;--b4-bg:#f0f2f5}
+body{background:var(--b4-bg)!important;color:#1c1e21}
+#bawesV3Header{
+ position:sticky;top:0;z-index:99999;
+ min-height:62px;padding:7px 18px;
+ display:flex;align-items:center;gap:15px;
+ background:#fff;border-bottom:1px solid #ddd;
+ box-shadow:0 1px 4px #00000012
+}
+.b3-brand{min-width:190px}
+.b3-brand img{width:43px;height:43px;border:2px solid var(--b4-gold)}
+.b3-brand strong{color:var(--b4-navy);font-size:18px}
+.b3-search{background:#f0f2f5;border-radius:25px;padding:12px 17px}
+.b3-header-actions{display:flex;align-items:center;gap:8px}
+.b3-header-actions a,.b3-header-actions button{
+ display:inline-flex;align-items:center;justify-content:center;
+ min-height:40px;min-width:40px;border:0;border-radius:22px;
+ background:#f0f2f5;color:var(--b4-navy);text-decoration:none;
+ padding:8px 12px;font-weight:650
+}
+#bawesV3Stories{display:none!important}
+#bawesV3Left,#bawesV3Right{display:none!important}
+#homeV1{max-width:1180px;margin:0 auto;padding:18px 14px}
+#homeV1>*{box-sizing:border-box}
+#feed{max-width:720px;margin:18px auto!important}
+#feed>*,#feed article{
+ background:#fff;border:1px solid #e0e2e6;
+ border-radius:12px!important;box-shadow:0 1px 3px #0000000d;
+ margin-bottom:12px
+}
+#membersPanel{
+ background:#fff;border-radius:12px;padding:14px;
+ border:1px solid #e0e2e6;margin:14px auto;max-width:720px
+}
+#socialBottomNav{
+ position:fixed;bottom:0;left:0;right:0;z-index:99998;
+ background:#fff!important;border-top:1px solid #ddd;
+ box-shadow:0 -2px 10px #00000012!important
+}
+#socialBottomNav button{font-weight:650}
+body{padding-bottom:75px}
+button{cursor:pointer}
+input,textarea,select{
+ border-radius:9px!important;max-width:100%
+}
+@media(min-width:1051px){
+ #homeV1{display:block}
+ #feed{width:min(100%,720px)}
+}
+@media(max-width:700px){
+ #bawesV3Header{min-height:56px;padding:6px 9px;gap:7px}
+ .b3-brand{min-width:0;gap:5px}
+ .b3-brand img{width:36px;height:36px}
+ .b3-brand strong{font-size:13px}
+ .b3-search{font-size:0;flex:0 0 36px;padding:10px}
+ .b3-search:before{content:"⌕";font-size:21px}
+ .b3-header-actions{gap:4px}
+ .b3-header-actions a,.b3-header-actions button{
+  min-width:33px;min-height:34px;padding:5px;font-size:12px
+ }
+ #homeV1{padding:9px 7px}
+ #feed{width:100%;margin:10px auto!important}
+ #membersPanel{margin:10px 0;padding:11px}
+}
+
+</style>
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#071426">
+<link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
+
+<style id="BAWES_SOCIAL_V5_FACEBOOK_LAYOUT">
+/* BAWES SOCIAL V5 — Organisation Facebook avec identité BAWES */
+
+#workspace:not(.hidden) {
+  display: grid;
+  grid-template-columns: minmax(220px, 270px) minmax(0, 680px) minmax(220px, 290px);
+  grid-template-areas:
+    "header header header"
+    "left center right";
+  align-items: start;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 12px 16px 100px;
+  box-sizing: border-box;
+}
+
+#homeV1 {
+  display: contents;
+}
+
+#bawesV3Header {
+  grid-area: header;
+  grid-column: 1 / -1;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#bawesV3Stories {
+  display: none !important;
+}
+
+#bawesV3Left {
+  grid-area: left;
+  grid-column: 1;
+  grid-row: 2 / span 30;
+  position: sticky;
+  top: 85px;
+  align-self: start;
+  max-height: calc(100vh - 110px);
+  overflow-y: auto;
+  min-width: 0;
+}
+
+#bawesV3Right {
+  grid-area: right;
+  grid-column: 3;
+  grid-row: 2 / span 30;
+  position: sticky;
+  top: 85px;
+  align-self: start;
+  max-height: calc(100vh - 110px);
+  overflow-y: auto;
+  min-width: 0;
+}
+
+/* Colonne centrale : éléments existants, sans duplication */
+#homeV1 > .home-welcome,
+#homeV1 > .home-composer,
+#homeV1 > .home-stories,
+#homeV1 > .home-feed-heading,
+#workspace > #myProfilePanel,
+#workspace > #membersPanel,
+#workspace > #externalProfilePanel,
+#workspace > #postPanel,
+#workspace > #feedPanel {
+  grid-column: 2;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+#myProfilePanel,
+#membersPanel,
+#externalProfilePanel,
+#postPanel,
+#feedPanel {
+  margin-top: 0;
+  margin-bottom: 16px;
+}
+
+#workspace .panel {
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+#workspace img,
+#workspace video {
+  max-width: 100%;
+}
+
+#workspace input,
+#workspace textarea,
+#workspace select {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+#socialBottomNav {
+  z-index: 1000;
+}
+
+#socialBottomNav button {
+  min-width: 0;
+  flex: 1 1 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: clamp(9px, 1.2vw, 13px);
+}
+
+/* Tablettes */
+@media (max-width: 1050px) {
+  #workspace:not(.hidden) {
+    grid-template-columns: minmax(180px, 230px) minmax(0, 1fr);
+    grid-template-areas:
+      "header header"
+      "left center";
+    gap: 12px;
+  }
+
+  #bawesV3Right {
+    display: none !important;
+  }
+
+  #bawesV3Left {
+    grid-column: 1;
+  }
+
+  #homeV1 > .home-welcome,
+  #homeV1 > .home-composer,
+  #homeV1 > .home-stories,
+  #homeV1 > .home-feed-heading,
+  #workspace > #myProfilePanel,
+  #workspace > #membersPanel,
+  #workspace > #externalProfilePanel,
+  #workspace > #postPanel,
+  #workspace > #feedPanel {
+    grid-column: 2;
+  }
+}
+
+/* Téléphones */
+@media (max-width: 700px) {
+  #workspace:not(.hidden) {
+    display: block;
+    width: 100%;
+    padding: 6px 8px 95px;
+  }
+
+  #homeV1 {
+    display: contents;
+  }
+
+  #bawesV3Header {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    margin-bottom: 10px;
+  }
+
+  #bawesV3Left,
+  #bawesV3Right {
+    display: none !important;
+  }
+
+  #homeV1 > .home-welcome,
+  #homeV1 > .home-composer,
+  #homeV1 > .home-stories,
+  #homeV1 > .home-feed-heading,
+  #workspace > #myProfilePanel,
+  #workspace > #membersPanel,
+  #workspace > #externalProfilePanel,
+  #workspace > #postPanel,
+  #workspace > #feedPanel {
+    width: 100%;
+    max-width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  #socialBottomNav {
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  #socialBottomNav button {
+    padding-left: 2px;
+    padding-right: 2px;
+    font-size: 9px;
+  }
+}
+</style>
+
+<style id="BAWES_SOCIAL_V6_WHITE_FACEBOOK">
+/* BAWES SOCIAL V6 — Interface blanche inspirée des réseaux sociaux modernes */
+
+:root {
+  --bawes-bg: #f0f2f5;
+  --bawes-white: #ffffff;
+  --bawes-text: #1c1e21;
+  --bawes-muted: #65676b;
+  --bawes-line: #e4e6eb;
+  --bawes-blue: #1877f2;
+  --bawes-gold: #d6a52b;
+}
+
+html, body {
+  background: var(--bawes-bg) !important;
+  color: var(--bawes-text) !important;
+  font-family: Arial, Helvetica, sans-serif !important;
+}
+
+body {
+  margin: 0;
+}
+
+#workspace:not(.hidden) {
+  display: grid !important;
+  grid-template-columns: minmax(220px, 280px) minmax(380px, 680px) minmax(220px, 300px) !important;
+  grid-template-areas:
+    "header header header"
+    "left center right" !important;
+  justify-content: center !important;
+  align-items: start !important;
+  gap: 16px !important;
+  width: 100% !important;
+  max-width: 1600px !important;
+  margin: 0 auto !important;
+  padding: 12px 16px 100px !important;
+  box-sizing: border-box !important;
+  background: var(--bawes-bg) !important;
+}
+
+#homeV1 {
+  display: contents !important;
+}
+
+#bawesV3Header {
+  grid-area: header !important;
+  grid-column: 1 / -1 !important;
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 100 !important;
+  width: 100% !important;
+  background: var(--bawes-white) !important;
+  color: var(--bawes-text) !important;
+  border-bottom: 1px solid var(--bawes-line) !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,.06) !important;
+  border-radius: 0 0 10px 10px !important;
+}
+
+#bawesV3Left {
+  display: block !important;
+  grid-area: left !important;
+  grid-column: 1 !important;
+  grid-row: 2 / span 40 !important;
+  position: sticky !important;
+  top: 82px !important;
+  align-self: start !important;
+  max-height: calc(100vh - 100px) !important;
+  overflow-y: auto !important;
+  background: transparent !important;
+}
+
+#bawesV3Right {
+  display: block !important;
+  grid-area: right !important;
+  grid-column: 3 !important;
+  grid-row: 2 / span 40 !important;
+  position: sticky !important;
+  top: 82px !important;
+  align-self: start !important;
+  max-height: calc(100vh - 100px) !important;
+  overflow-y: auto !important;
+  background: transparent !important;
+}
+
+#bawesV3Stories {
+  display: none !important;
+}
+
+/* Les éléments fonctionnels restent dans leur emplacement d'origine */
+#homeV1 > .home-welcome,
+#homeV1 > .home-composer,
+#homeV1 > .home-stories,
+#homeV1 > .home-feed-heading,
+#workspace > #myProfilePanel,
+#workspace > #membersPanel,
+#workspace > #externalProfilePanel,
+#workspace > #postPanel,
+#workspace > #feedPanel {
+  grid-column: 2 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* Cartes blanches */
+#workspace .panel,
+#workspace .home-composer,
+#workspace .home-stories,
+#workspace .home-welcome,
+#workspace .home-feed-heading {
+  background: var(--bawes-white) !important;
+  color: var(--bawes-text) !important;
+  border: 1px solid var(--bawes-line) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 1px 2px rgba(0,0,0,.05) !important;
+  box-sizing: border-box !important;
+}
+
+#workspace .panel {
+  padding: 16px !important;
+  margin-top: 0 !important;
+  margin-bottom: 14px !important;
+}
+
+#workspace h1,
+#workspace h2,
+#workspace h3,
+#workspace strong {
+  color: var(--bawes-text) !important;
+}
+
+#workspace p,
+#workspace label,
+#workspace small {
+  color: var(--bawes-muted);
+}
+
+#workspace input,
+#workspace textarea,
+#workspace select {
+  width: 100%;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 10px 12px;
+  border: 1px solid var(--bawes-line) !important;
+  border-radius: 8px !important;
+  background: #f7f8fa !important;
+  color: var(--bawes-text) !important;
+  box-sizing: border-box !important;
+}
+
+#workspace textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+
+#workspace button {
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+#workspace button[type="submit"],
+#workspace .primary {
+  background: var(--bawes-blue) !important;
+  color: #fff !important;
+  border: 1px solid var(--bawes-blue) !important;
+  font-weight: 600;
+}
+
+#workspace button.secondary {
+  background: #e7f3ff !important;
+  color: var(--bawes-blue) !important;
+  border: 1px solid transparent !important;
+}
+
+#workspace img,
+#workspace video {
+  max-width: 100%;
+  border-radius: 8px;
+}
+
+#bawesV3Left > *,
+#bawesV3Right > * {
+  margin-bottom: 10px;
+  border-radius: 10px;
+}
+
+#socialBottomNav {
+  background: #fff !important;
+  border-top: 1px solid var(--bawes-line) !important;
+  box-shadow: 0 -2px 8px rgba(0,0,0,.06) !important;
+  z-index: 1000 !important;
+}
+
+#socialBottomNav button {
+  color: var(--bawes-muted) !important;
+  background: transparent !important;
+  border: 0 !important;
+  font-weight: 600;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+#socialBottomNav button.active {
+  color: var(--bawes-blue) !important;
+  border-top: 3px solid var(--bawes-blue) !important;
+}
+
+#socialBottomNav button span {
+  display: block;
+  font-size: 20px;
+  margin-bottom: 3px;
+}
+
+/* Tablette : deux colonnes */
+@media (max-width: 1100px) {
+  #workspace:not(.hidden) {
+    grid-template-columns: minmax(190px, 240px) minmax(0, 680px) !important;
+    grid-template-areas:
+      "header header"
+      "left center" !important;
+  }
+
+  #bawesV3Right {
+    display: none !important;
+  }
+
+  #homeV1 > .home-welcome,
+  #homeV1 > .home-composer,
+  #homeV1 > .home-stories,
+  #homeV1 > .home-feed-heading,
+  #workspace > #myProfilePanel,
+  #workspace > #membersPanel,
+  #workspace > #externalProfilePanel,
+  #workspace > #postPanel,
+  #workspace > #feedPanel {
+    grid-column: 2 !important;
+  }
+}
+
+/* Téléphone : fil central en pleine largeur */
+@media (max-width: 700px) {
+  #workspace:not(.hidden) {
+    display: block !important;
+    padding: 6px 7px 90px !important;
+    width: 100% !important;
+  }
+
+  #bawesV3Header {
+    position: sticky !important;
+    top: 0 !important;
+    width: 100% !important;
+    margin-bottom: 8px !important;
+    border-radius: 0 0 10px 10px !important;
+  }
+
+  #bawesV3Left,
+  #bawesV3Right {
+    display: none !important;
+  }
+
+  #homeV1 > .home-welcome,
+  #homeV1 > .home-composer,
+  #homeV1 > .home-stories,
+  #homeV1 > .home-feed-heading,
+  #workspace > #myProfilePanel,
+  #workspace > #membersPanel,
+  #workspace > #externalProfilePanel,
+  #workspace > #postPanel,
+  #workspace > #feedPanel {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
+  #workspace .panel {
+    padding: 12px !important;
+    border-radius: 10px !important;
+  }
+
+  #socialBottomNav {
+    display: flex !important;
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    padding: 5px 2px calc(5px + env(safe-area-inset-bottom)) !important;
+  }
+
+  #socialBottomNav button {
+    font-size: 9px !important;
+    padding: 5px 1px !important;
+    white-space: normal !important;
+  }
+
+  #socialBottomNav button span {
+    font-size: 19px !important;
+  }
+}
+</style>
+
+
+<style id="bawes-social-facebook-structure">
+:root{--fb-blue:#0866ff;--fb-bg:#f0f2f5;--fb-white:#fff;--fb-text:#1c1e21;--fb-muted:#65676b;--fb-border:#dddfe2}
+html,body{background:var(--fb-bg)!important;color:var(--fb-text)!important;font-family:Arial,Helvetica,sans-serif!important}
+#workspace{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+#homeV1{max-width:680px!important;width:100%!important;margin:12px auto!important;padding:0 8px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#bawesV3Header{position:sticky!important;top:0!important;z-index:1000!important;background:#fff!important;border-bottom:1px solid var(--fb-border)!important;border-radius:0!important;box-shadow:0 1px 3px #0001!important;padding:8px 12px!important}
+#myProfilePanel{display:none!important}
+body.bawes-own-profile #myProfilePanel{display:block!important;max-width:680px!important;margin:12px auto!important}
+body.bawes-own-profile #homeV1{display:none!important}
+#homeV1 .panel,#homeV1 section,#homeV1 .card,#homeV1 .story-tile,#homeV1 #feedPanel{background:#fff!important;color:var(--fb-text)!important;border:1px solid #e4e6eb!important;border-radius:10px!important;box-shadow:0 1px 2px #00000012!important;margin:0 0 12px!important}
+#homeV1 .panel,#homeV1 section{padding:14px!important}
+#homeV1 .welcome-hero,#homeV1 .home-intro,#homeV1 .community-intro{display:none!important}
+#homeV1 input,#homeV1 textarea,#homeV1 select{background:#f0f2f5!important;color:#1c1e21!important;border:1px solid #ccd0d5!important;border-radius:8px!important}
+#homeV1 button{border-radius:8px!important}
+#postPanel.bawes-post-modal{display:none!important}
+#postPanel.bawes-post-modal.open{display:block!important;position:fixed!important;z-index:3000!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:min(94vw,600px)!important;max-height:88vh!important;overflow:auto!important;background:#fff!important;border:1px solid #ddd!important;border-radius:12px!important;padding:18px!important;box-shadow:0 12px 50px #0005!important}
+#bawesPostBackdrop{display:none;position:fixed;inset:0;background:#0006;z-index:2999}
+#bawesPostBackdrop.open{display:block}
+#bawesClosePost{float:right;background:#e4e6eb!important;color:#1c1e21!important;border:0!important;border-radius:50%!important;width:36px;height:36px}
+.nav,.bottom-nav,#bottomNav{background:#fff!important;border-top:1px solid var(--fb-border)!important}
+@media(max-width:700px){#homeV1{margin:8px auto!important;padding:0 6px!important}#bawesV3Header{padding:6px 8px!important}#homeV1 .panel,#homeV1 section{padding:12px!important}}
+</style>
+
+<style id="bawes-facebook-final-css">
+:root{--bg:#f0f2f5;--panel:#fff;--text:#1c1e21;--muted:#65676b;--line:#e4e6eb;--blue:#1877f2;--gold:#e6b84b}
+html,body{background:var(--bg)!important;color:var(--text)!important;font-family:Arial,Helvetica,sans-serif!important}
+body{padding-bottom:24px!important}
+#status{background:#e7f3ff!important;color:#1c1e21!important;border:1px solid #cfe3ff!important}
+#workspace{max-width:100%!important;margin:0!important;padding:0!important}
+#bawesAppHeader{position:sticky;top:0;z-index:1000;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 1px 3px #00000012}
+.bawes-head-row{height:66px;max-width:1100px;margin:auto;padding:8px 16px;display:flex;align-items:center;gap:12px}
+.bawes-brand{font-size:25px;font-weight:800;letter-spacing:-.8px;color:var(--blue);white-space:nowrap;margin-right:auto}
+.bawes-head-actions{display:flex;align-items:center;gap:9px}
+.bawes-icon-btn{width:44px;height:44px;border:0;border-radius:50%;background:#e4e6eb;color:#1c1e21;font-size:24px;display:grid;place-items:center;padding:0}
+.bawes-icon-btn.primary{background:var(--blue);color:white}
+.bawes-top-nav{max-width:900px;height:58px;margin:auto;display:grid;grid-template-columns:repeat(6,1fr);border-top:1px solid #f0f0f0}
+.bawes-top-nav button{position:relative;border:0;background:transparent;color:#65676b;font-size:24px;display:flex;align-items:center;justify-content:center;gap:4px;padding:5px 2px}
+.bawes-top-nav button.active{color:var(--blue)}
+.bawes-top-nav button.active:after{content:"";position:absolute;bottom:0;left:12%;right:12%;height:4px;background:var(--blue);border-radius:5px 5px 0 0}
+.bawes-nav-label{display:none;font-size:11px;font-weight:600}
+#bawesPageHost{max-width:760px;margin:14px auto;padding:0 12px}
+.bawes-page{display:none;min-width:0}
+.bawes-page.active{display:block}
+#homePage .home-welcome,#homePage #bawesV3Header,#homePage #bawesV3Stories,#homePage #bawesV3Left,#homePage #bawesV3Right{display:none!important}
+.home-composer,.home-stories,.home-feed-heading,.panel,.post{background:#fff!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:16px!important;box-shadow:0 1px 2px #00000012!important;margin:0 0 12px!important;padding:16px!important}
+.home-composer{display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px;align-items:center}
+.composer-avatar{width:44px;height:44px;border-radius:50%;background:#e4e6eb;color:var(--blue);display:grid;place-items:center;font-weight:bold}
+.composer-prompt{width:100%;text-align:left;border-radius:24px!important;background:#f0f2f5!important;color:#65676b!important;font-weight:400!important;padding:13px 16px!important}
+.composer-actions{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.composer-actions button{background:#e7f3ff!important;color:var(--blue)!important;padding:10px 5px!important}
+.home-section-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.home-section-heading h2,.home-feed-heading h2{font-size:21px;color:var(--text)!important;margin:0 0 5px}
+.home-section-heading p,.home-feed-heading p{margin:0;color:var(--muted)!important}
+.stories-strip{display:flex;gap:10px;overflow-x:auto;padding:12px 0 3px;scrollbar-width:thin}
+.story-tile{flex:0 0 145px;min-height:205px;border:1px solid var(--line)!important;border-radius:14px!important;background:#fff!important;color:var(--text)!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;text-align:center}
+.story-add .story-plus,.story-ring{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:#e7f3ff;color:var(--blue);font-size:32px;border:4px solid var(--blue)}
+.story-add .story-plus{border:0}
+.story-tile strong{color:var(--text)!important}.story-tile small{color:var(--muted)!important}
+.stories-note{display:none}
+.home-feed-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.home-feed-heading button,.secondary{background:#e7f3ff!important;color:var(--blue)!important}
+#feedPanel{padding:16px!important}
+#feedPanel h2,#membersPanel h2,.bawes-page h2{color:var(--text)!important}
+#feed .post,#feedPanel .post{background:#fff!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:14px!important;box-shadow:0 1px 2px #0001!important}
+#feed p,#feedPanel p,.panel p{color:var(--muted)}
+#profilePage .profile-card{padding:0!important;overflow:hidden}
+#profilePage .cover{border-radius:0!important;background-color:#d8dadf!important}
+#profilePage .avatar{border-color:#fff!important}
+#profilePage .panel{padding:18px!important}
+#profilePage input,#profilePage textarea,#friendsPage input,#searchPage input{background:#f0f2f5!important;color:#1c1e21!important;border:1px solid #ccd0d5!important}
+#profilePage label,#friendsPage label{color:#65676b}
+#friendsPage #membersPanel{margin-bottom:12px!important}
+#friendsPage #externalProfilePanel{margin-top:12px!important}
+.bawes-placeholder{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px;text-align:center;color:var(--muted)}
+.bawes-placeholder h2{color:var(--text)!important}
+#bawesMenuPanel{display:none;position:absolute;right:12px;top:62px;width:min(280px,calc(100vw - 24px));background:#fff;border:1px solid var(--line);box-shadow:0 8px 28px #0002;border-radius:14px;padding:10px;z-index:1100}
+#bawesMenuPanel.open{display:block}
+#bawesMenuPanel button{display:block;width:100%;text-align:left;background:#fff;color:#1c1e21;border-radius:9px;margin:2px 0}
+#logoutButton{width:100%;margin-top:6px;background:#e4e6eb!important;color:#1c1e21!important}
+#postPanel.bawes-post-modal{background:#fff!important;color:#1c1e21!important}
+#postPanel input,#postPanel textarea,#postPanel select{background:#f0f2f5!important;color:#1c1e21!important;border:1px solid #ccd0d5!important}
+#postPanel h2,#postPanel h3{color:#1c1e21!important}
+#postPanel label{color:#65676b}
+#bawesPostBackdrop{background:#0008!important}
+@media(min-width:700px){.bawes-nav-label{display:inline}.bawes-top-nav button{font-size:20px}.bawes-top-nav button{flex-direction:row}.bawes-brand{font-size:29px}#bawesPageHost{margin-top:18px}}
+@media(max-width:420px){.bawes-head-row{padding:7px 12px}.bawes-brand{font-size:22px}.bawes-icon-btn{width:40px;height:40px}.bawes-top-nav{height:54px}.bawes-top-nav button{font-size:22px}.story-tile{flex-basis:135px;min-height:190px}}
+</style>
+
+<style id="bawes-social-instagram-exact-v9">
+:root{--v9-blue:#0866ff;--v9-text:#111;--v9-muted:#65676b;--v9-line:#e7e7e7;--v9-bg:#fff}
+html,body{background:#fff!important;color:var(--v9-text)!important;font-family:Arial,Helvetica,sans-serif!important}
+body{padding:0 0 calc(66px + env(safe-area-inset-bottom))!important;margin:0!important}
+#status{display:none!important}
+#workspace{width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;background:#fff!important}
+#bawesAppHeader{position:sticky!important;top:0!important;z-index:10000!important;background:#fff!important;border:0!important;border-bottom:1px solid var(--v9-line)!important;box-shadow:none!important;padding:0!important;margin:0!important}
+#bawesAppHeader>.bawes-head-row{height:58px!important;min-height:58px!important;max-width:760px!important;width:100%!important;margin:0 auto!important;padding:5px 14px!important;display:flex!important;align-items:center!important;gap:10px!important}
+#bawesAppHeader .bawes-brand{font-size:25px!important;line-height:1!important;letter-spacing:-1px!important;font-weight:900!important;color:#111!important;margin:0 auto 0 0!important;white-space:nowrap!important}
+#bawesAppHeader .bawes-brand span{color:var(--v9-blue)!important}
+#bawesAppHeader .bawes-head-actions{display:flex!important;align-items:center!important;gap:14px!important}
+#bawesAppHeader .bawes-icon-btn{width:34px!important;height:40px!important;min-width:34px!important;border:0!important;border-radius:0!important;background:transparent!important;color:#111!important;font-size:29px!important;line-height:1!important;padding:0!important;box-shadow:none!important}
+#bawesAppHeader .bawes-icon-btn.primary{background:transparent!important;color:#111!important}
+#bawesMenuPanel{top:54px!important;right:10px!important}
+#bawesAppHeader .bawes-top-nav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;z-index:100000!important;width:100%!important;max-width:760px!important;height:64px!important;margin:0 auto!important;padding:3px 5px calc(3px + env(safe-area-inset-bottom))!important;display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;align-items:center!important;background:#fff!important;border-top:1px solid var(--v9-line)!important;border-bottom:0!important;box-shadow:none!important}
+#bawesAppHeader .bawes-top-nav button{position:relative!important;min-width:0!important;height:57px!important;padding:3px 0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#111!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:1px!important;font-size:27px!important;line-height:1!important;box-shadow:none!important}
+#bawesAppHeader .bawes-top-nav button .nav-icon{font-size:27px!important;line-height:28px!important}
+#bawesAppHeader .bawes-nav-label{display:block!important;font-size:10px!important;font-weight:600!important;line-height:13px!important;white-space:nowrap!important;color:inherit!important}
+#bawesAppHeader .bawes-top-nav button.active{color:var(--v9-blue)!important}
+#bawesAppHeader .bawes-top-nav button.active:after{content:""!important;position:absolute!important;left:12%!important;right:12%!important;bottom:0!important;height:3px!important;border-radius:4px 4px 0 0!important;background:var(--v9-blue)!important}
+#bawesPageHost{width:100%!important;max-width:760px!important;margin:0 auto!important;padding:0!important;background:#fff!important}
+.bawes-page{min-width:0!important}
+#homePage .home-welcome,#homePage #bawesV3Header,#homePage #bawesV3Stories,#homePage #bawesV3Left,#homePage #bawesV3Right{display:none!important}
+#homePage .home-stories{display:block!important;margin:0!important;padding:12px 10px 8px!important;border:0!important;border-bottom:1px solid var(--v9-line)!important;border-radius:0!important;background:#fff!important;box-shadow:none!important}
+#homePage .home-section-heading{display:none!important}
+#homePage .stories-strip{display:flex!important;align-items:flex-start!important;gap:12px!important;overflow-x:auto!important;padding:0 0 5px!important;margin:0!important;scrollbar-width:none!important}
+#homePage .stories-strip::-webkit-scrollbar{display:none!important}
+#homePage .story-tile{flex:0 0 78px!important;width:78px!important;min-width:78px!important;min-height:0!important;height:auto!important;max-height:none!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#111!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:5px!important;overflow:visible!important}
+#homePage .story-tile strong{font-size:11px!important;line-height:14px!important;font-weight:600!important;max-width:78px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;color:#111!important}
+#homePage .story-tile small,#homePage .stories-note{display:none!important}
+#homePage .story-ring,#homePage .story-add .story-plus{width:66px!important;height:66px!important;min-width:66px!important;border-radius:50%!important;display:grid!important;place-items:center!important;background:#f4f7ff!important;color:var(--v9-blue)!important;border:3px solid transparent!important;box-shadow:0 0 0 2px #fff,0 0 0 4px #e1306c!important;font-size:25px!important;font-weight:700!important}
+#homePage .story-add .story-plus{border:0!important;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--v9-blue)!important;font-size:34px!important}
+#homePage .home-composer{display:grid!important;grid-template-columns:48px minmax(0,1fr)!important;gap:8px!important;align-items:center!important;margin:0!important;padding:11px 12px!important;border:0!important;border-bottom:1px solid var(--v9-line)!important;border-radius:0!important;background:#fff!important;box-shadow:none!important}
+#homePage .composer-avatar{width:42px!important;height:42px!important;border-radius:50%!important;background:#e7f0ff!important;color:var(--v9-blue)!important;border:1px solid #d5e4ff!important}
+#homePage .composer-prompt{min-width:0!important;width:100%!important;height:43px!important;padding:10px 15px!important;border:0!important;border-radius:24px!important;background:#f1f2f6!important;color:#65676b!important;font-size:15px!important;text-align:left!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;box-shadow:none!important}
+#homePage .composer-actions{grid-column:1/-1!important;display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:6px!important;padding:8px 0 0!important;border-top:0!important}
+#homePage .composer-actions button{min-height:34px!important;padding:5px!important;border:0!important;border-radius:8px!important;background:#fff!important;color:#1877f2!important;font-size:13px!important;font-weight:700!important;box-shadow:none!important}
+#homePage .home-feed-heading{display:none!important}
+#homePage #feedPanel{padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:#fff!important;box-shadow:none!important}
+#homePage #feedPanel>div:first-child,#homePage #feedPanel>p{display:none!important}
+#homePage #feed{margin:0!important;padding:0!important}
+#homePage #feed>.post,#homePage #feed article,#homePage #feed>div:not(.feed-empty){margin:0 0 8px!important;padding:12px!important;border:0!important;border-bottom:1px solid var(--v9-line)!important;border-radius:0!important;background:#fff!important;color:#111!important;box-shadow:none!important}
+#homePage #feed .post p{color:#111!important}
+#homePage #feed img{max-width:100%!important;height:auto!important}
+#homePage #feed button{border-radius:8px!important}
+#profilePage .profile-card,#profilePage .panel{border-radius:0!important;box-shadow:none!important}
+#friendsPage,#messagesPage,#reelsPage,#alertsPage,#dashboardPage,#searchPage{min-height:75vh!important;background:#fff!important}
+#friendsPage .panel,#messagesPage .panel,#reelsPage .panel,#alertsPage .panel,#dashboardPage .panel,#searchPage .panel{border-radius:0!important;box-shadow:none!important}
+#postPanel.bawes-post-modal{border-radius:16px!important}
+@media(min-width:761px){
+ body{padding-bottom:0!important;background:#f5f6f7!important}
+ #bawesAppHeader>.bawes-head-row,#bawesPageHost{max-width:650px!important}
+ #bawesAppHeader .bawes-top-nav{position:fixed!important;left:50%!important;transform:translateX(-50%)!important}
+ #homePage .home-stories,#homePage .home-composer,#homePage #feedPanel{border-left:1px solid var(--v9-line)!important;border-right:1px solid var(--v9-line)!important}
+}
+@media(max-width:390px){
+ #bawesAppHeader>.bawes-head-row{padding-left:10px!important;padding-right:10px!important}
+ #bawesAppHeader .bawes-brand{font-size:23px!important}
+ #bawesAppHeader .bawes-head-actions{gap:9px!important}
+ #bawesAppHeader .bawes-top-nav button .nav-icon{font-size:24px!important}
+ #bawesAppHeader .bawes-nav-label{font-size:9px!important}
+ #homePage .story-tile{flex-basis:72px!important;width:72px!important;min-width:72px!important}
+ #homePage .story-ring,#homePage .story-add .story-plus{width:60px!important;height:60px!important;min-width:60px!important}
+}
+</style>
+
+
+<style id="bawes-social-instagram-header-refinement">
+#bawesAppHeader .legacy-controls{display:none!important}
+#bawesAppHeader .bawes-head-actions{gap:18px!important}
+#bawesAppHeader .bawes-icon-btn.top-badge{position:relative!important;display:grid!important;place-items:center!important;font-size:28px!important}
+#bawesAppHeader .bawes-icon-btn.top-badge i{position:absolute!important;right:-5px!important;top:-1px!important;min-width:17px!important;height:17px!important;padding:0 4px!important;border-radius:12px!important;background:#e41e3f!important;color:#fff!important;font-size:10px!important;font-style:normal!important;font-weight:700!important;line-height:17px!important;text-align:center!important}
+#bawesAppHeader .bawes-top-nav button#bawesBottomMenuOpen{color:#111!important}
+</style>
+
+<style id="bawes-social-friends-v10">
+#friendsPage{padding:0 0 18px!important;background:#f6f7f9!important}
+#friendsPage #membersPanel{padding:16px 13px!important;margin:0!important;border:0!important;border-radius:0!important;background:#f6f7f9!important;box-shadow:none!important}
+#friendsPage #membersPanel>h2{margin:4px 0 15px!important;font-size:23px!important;font-weight:800!important;color:#111!important}
+#friendsPage #membersPanel>label{display:block!important;margin:0 0 7px!important;font-size:13px!important;font-weight:700!important;color:#555!important}
+#friendsPage #memberSearch{width:100%!important;height:46px!important;padding:0 14px!important;border:1px solid #e0e3e8!important;border-radius:12px!important;background:#fff!important;font-size:15px!important}
+#friendsPage #searchMembersButton,#friendsPage #refreshFollowRequestsButton{min-height:42px!important;margin-top:8px!important;padding:0 17px!important;border:0!important;border-radius:10px!important;background:#0866ff!important;color:#fff!important;font-weight:700!important}
+#friendsPage #memberSearchResults,#friendsPage #followRequests,#friendsPage #myFollows{display:grid!important;grid-template-columns:1fr!important;gap:10px!important;margin-top:12px!important}
+#friendsPage #membersPanel hr{margin:20px 0!important;border:0!important;border-top:1px solid #e2e5e9!important}
+#friendsPage #membersPanel h3{margin:19px 0 8px!important;font-size:17px!important;font-weight:800!important;color:#171717!important}
+#friendsPage .friend-card{display:flex!important;align-items:center!important;gap:12px!important;min-width:0!important;padding:12px!important;border:1px solid #e7e9ed!important;border-radius:15px!important;background:#fff!important;box-shadow:0 2px 8px #1018280a!important}
+#friendsPage .friend-avatar-button,#friendsPage .friend-avatar-fallback{position:relative!important;display:grid!important;place-items:center!important;flex:0 0 68px!important;width:68px!important;height:68px!important;padding:0!important;overflow:hidden!important;border:3px solid #fff!important;border-radius:50%!important;background:#e8f1ff!important;box-shadow:0 0 0 2px #1877f2!important;color:#0866ff!important;font-size:25px!important;font-weight:800!important}
+#friendsPage .friend-avatar-button{cursor:zoom-in!important}
+#friendsPage .friend-avatar-button img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
+#friendsPage .friend-card-main{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;align-items:flex-start!important;gap:4px!important;min-width:0!important}
+#friendsPage .friend-card-main>strong{font-size:15px!important;line-height:1.25!important;font-weight:800!important;color:#171717!important;overflow-wrap:anywhere!important}
+#friendsPage .friend-username{font-size:12px!important;color:#73777f!important}
+#friendsPage .friend-status{margin:2px 0!important;font-size:12px!important;color:#6b7078!important}
+#friendsPage .friend-actions{display:flex!important;flex-wrap:wrap!important;gap:7px!important;margin-top:6px!important;width:100%!important}
+#friendsPage .friend-actions button{min-height:34px!important;padding:6px 11px!important;border:0!important;border-radius:8px!important;background:#0866ff!important;color:#fff!important;font-size:12px!important;font-weight:700!important}
+#friendsPage .friend-actions button.secondary{background:#edf2f8!important;color:#1b1f24!important}
+#friendsPage .friend-actions button:disabled{opacity:.65!important}
+#friendsPage #externalProfilePanel{margin:0!important;padding:0 0 18px!important;border:0!important;border-radius:0!important;background:#fff!important;box-shadow:none!important}
+#friendsPage #externalProfileBack{margin:12px!important}
+#friendsPage #externalProfilePanel .profile-card{border:0!important;border-radius:0!important;box-shadow:none!important}
+#friendsPage #externalProfilePanel .profile-card .cover{height:185px!important;background-size:cover!important;background-position:center!important}
+#friendsPage #externalProfilePanel .profile-card .avatar{width:112px!important;height:112px!important;object-fit:cover!important;border:4px solid #fff!important;box-shadow:0 1px 5px #0002!important}
+#friendsPage #externalProfilePanel .profile-photo-click{cursor:zoom-in!important}
+#friendsPage #externalProfilePanel .profile-name{margin-top:8px!important;font-size:23px!important;font-weight:800!important}
+@media(min-width:600px){
+ #friendsPage #membersPanel{max-width:650px!important;margin:0 auto!important;padding:20px!important}
+ #friendsPage #memberSearchResults,#friendsPage #followRequests,#friendsPage #myFollows{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #friendsPage .friend-avatar-button,#friendsPage .friend-avatar-fallback{flex-basis:76px!important;width:76px!important;height:76px!important}
+}
+@media(max-width:390px){
+ #friendsPage .friend-card{gap:10px!important;padding:10px!important}
+ #friendsPage .friend-avatar-button,#friendsPage .friend-avatar-fallback{flex-basis:60px!important;width:60px!important;height:60px!important}
+ #friendsPage .friend-actions button{font-size:11px!important;padding:6px 9px!important}
+}
+</style>
+
+<style id="bawes-reels-v11">
+#reelsPage{background:#f3f4f6!important;min-height:100vh!important;padding:0 0 22px!important}
+#reelsPage .reels-shell{max-width:680px!important;margin:0 auto!important}
+#reelsPage .reels-heading{position:sticky!important;top:58px!important;z-index:20!important;display:flex!important;align-items:center!important;justify-content:space-between!important;padding:13px 16px!important;background:#fff!important;border-bottom:1px solid #e5e7eb!important}
+#reelsPage .reels-heading h2{margin:0!important;font-size:21px!important;font-weight:900!important;color:#111!important}
+#reelsPage .reels-heading p{margin:3px 0 0!important;font-size:12px!important;color:#6b7280!important}
+#reelsPage #reelsRefresh{width:38px!important;height:38px!important;border:0!important;border-radius:50%!important;background:#edf4ff!important;color:#0866ff!important;font-size:25px!important}
+#reelsPage .reels-feed{display:flex!important;flex-direction:column!important;gap:12px!important;padding:10px 0!important}
+#reelsPage .reels-loading,#reelsPage .reels-empty{padding:30px 18px!important;text-align:center!important;background:#fff!important;color:#4b5563!important}
+#reelsPage .reels-empty strong{display:block!important;color:#111!important;font-size:17px!important}
+#reelsPage .reels-empty p{font-size:13px!important;line-height:1.5!important}
+#reelsPage .reels-video-card{overflow:hidden!important;background:#fff!important;border:0!important;border-bottom:1px solid #e5e7eb!important;box-shadow:0 1px 4px #1111!important}
+#reelsPage .reels-author-row{display:flex!important;align-items:center!important;gap:10px!important;padding:12px 13px 8px!important}
+#reelsPage .reels-author-avatar,#reelsPage .reels-comment-avatar{display:grid!important;place-items:center!important;flex:0 0 44px!important;width:44px!important;height:44px!important;padding:0!important;overflow:hidden!important;border:2px solid #1877f2!important;border-radius:50%!important;background:#e8f1ff!important;color:#0866ff!important;font-weight:800!important}
+#reelsPage .reels-author-avatar img,#reelsPage .reels-comment-avatar img{width:100%!important;height:100%!important;object-fit:cover!important}
+#reelsPage .reels-author-info{display:flex!important;flex:1!important;flex-direction:column!important;align-items:flex-start!important;min-width:0!important;border:0!important;background:transparent!important;color:#111!important;text-align:left!important}
+#reelsPage .reels-author-info strong{font-size:14px!important;font-weight:800!important}
+#reelsPage .reels-author-info small{margin-top:3px!important;font-size:11px!important;color:#6b7280!important}
+#reelsPage .reels-profile-link{padding:7px 12px!important;border:0!important;border-radius:8px!important;background:#edf4ff!important;color:#0866ff!important;font-size:12px!important;font-weight:700!important}
+#reelsPage .reels-caption{margin:0!important;padding:4px 14px 11px!important;font-size:14px!important;line-height:1.45!important;color:#222!important;overflow-wrap:anywhere!important}
+#reelsPage .reels-video-frame{width:100%!important;max-height:78vh!important;background:#090909!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important}
+#reelsPage .reels-video-frame video{display:block!important;width:100%!important;max-height:78vh!important;aspect-ratio:9/16!important;object-fit:contain!important;background:#090909!important}
+#reelsPage .reels-count-row{display:flex!important;justify-content:space-between!important;gap:8px!important;padding:9px 13px!important;color:#65676b!important;font-size:12px!important;border-bottom:1px solid #eceef1!important}
+#reelsPage .reels-main-actions{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:2px!important;padding:5px 4px!important;border-bottom:1px solid #eceef1!important}
+#reelsPage .reels-main-actions button{min-width:0!important;min-height:39px!important;padding:5px 2px!important;border:0!important;border-radius:7px!important;background:#fff!important;color:#343a40!important;font-size:11px!important;font-weight:700!important;white-space:nowrap!important}
+#reelsPage .reels-main-actions button.is-liked{color:#0866ff!important}
+#reelsPage .reels-comments{padding:10px 12px 13px!important}
+#reelsPage .reels-comments h3{margin:0 0 10px!important;font-size:14px!important;font-weight:800!important;color:#111!important}
+#reelsPage .reels-comment{display:flex!important;align-items:flex-start!important;gap:8px!important;margin:0 0 10px!important}
+#reelsPage .reels-comment-avatar{flex-basis:30px!important;width:30px!important;height:30px!important;font-size:12px!important;border-width:1px!important}
+#reelsPage .reels-comment-body{flex:1!important;min-width:0!important}
+#reelsPage .reels-comment-bubble{display:inline-block!important;max-width:100%!important;padding:8px 11px!important;border-radius:13px!important;background:#f0f2f5!important}
+#reelsPage .reels-comment-bubble strong{font-size:12px!important;color:#111!important}
+#reelsPage .reels-comment-bubble p{margin:3px 0 0!important;font-size:13px!important;line-height:1.35!important;overflow-wrap:anywhere!important}
+#reelsPage .reels-comment-tools{display:flex!important;align-items:center!important;gap:13px!important;padding:3px 8px!important}
+#reelsPage .reels-comment-tools small{font-size:10px!important;color:#777!important}
+#reelsPage .reels-comment-tools button{padding:2px!important;border:0!important;background:transparent!important;color:#65676b!important;font-size:11px!important;font-weight:700!important}
+#reelsPage .reels-comment-tools button.is-liked{color:#0866ff!important}
+#reelsPage .reels-replies{margin:5px 0 5px 8px!important;padding-left:9px!important;border-left:2px solid #e2e8f0!important}
+#reelsPage .reels-reply{margin:6px 0!important;padding:7px 9px!important;border-radius:10px!important;background:#f8f9fb!important}
+#reelsPage .reels-reply strong{font-size:11px!important}
+#reelsPage .reels-reply p{margin:2px 0!important;font-size:12px!important;overflow-wrap:anywhere!important}
+#reelsPage .reels-reply small{font-size:10px!important;color:#777!important}
+#reelsPage .reels-comment-form,#reelsPage .reels-reply-form{display:flex!important;gap:7px!important;margin-top:9px!important}
+#reelsPage .reels-comment-form input,#reelsPage .reels-reply-form input{flex:1!important;min-width:0!important;height:39px!important;padding:0 12px!important;border:1px solid #e1e5eb!important;border-radius:20px!important;background:#f8f9fb!important;font-size:12px!important}
+#reelsPage .reels-comment-form button,#reelsPage .reels-reply-form button{padding:0 13px!important;border:0!important;border-radius:20px!important;background:#0866ff!important;color:#fff!important;font-size:12px!important;font-weight:700!important}
+#reelsPage .reels-no-comments{font-size:12px!important;color:#777!important}
+#reelsPage .reels-schema-note{margin:0!important;padding:8px 12px!important;background:#fff7e6!important;color:#8a5b00!important;font-size:11px!important}
+@media(min-width:681px){#reelsPage .reels-feed{padding:12px!important}#reelsPage .reels-video-card{border:1px solid #e5e7eb!important;border-radius:13px!important}}
+@media(max-width:390px){#reelsPage .reels-main-actions button{font-size:10px!important}#reelsPage .reels-video-frame video{max-height:72vh!important}}
+</style>
+
+</head>
+<body>
+<header>
+
+  
+  
+
+  
