@@ -1,0 +1,3268 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BAWES SOCIAL</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--gold:#e6b84b;--bg:#08111f;--panel:#142238;--muted:#aab6c8;--line:#29394e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:white;font-family:Arial,sans-serif}
+header{background:#101d30;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:12px;font-size:23px;font-weight:bold;color:var(--gold)}.logo img{width:52px;height:52px;object-fit:contain;border-radius:50%;border:2px solid var(--gold)}
+main{max-width:850px;margin:22px auto;padding:12px}
+.panel,.post{background:var(--panel);padding:20px;border-radius:14px;margin-bottom:17px;border:1px solid var(--line)}
+h1,h2,h3{margin-top:0}
+h1,h2{color:var(--gold)}
+p{color:var(--muted);line-height:1.6}
+label{display:block;margin-top:12px;font-size:14px}
+input,textarea,select{width:100%;padding:12px;margin-top:7px;border-radius:8px;border:1px solid #35465d;background:#091525;color:white;font-size:15px}
+textarea{min-height:90px;resize:vertical}
+button,.btn{border:0;border-radius:8px;padding:11px 16px;background:var(--gold);color:#111;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block}
+button:disabled{opacity:.5;cursor:not-allowed}
+.secondary{background:#26364b;color:white}
+.danger{background:#713b46;color:white}
+#status{background:#1c2b40;padding:13px;border-radius:8px;margin-bottom:15px;white-space:pre-wrap}
+.hidden{display:none!important}
+.cover{height:170px;background:#26364b center/cover no-repeat;border-radius:10px}
+.avatar{width:100px;height:100px;border-radius:50%;border:4px solid var(--panel);object-fit:cover;background:#34445a;margin:-45px 0 0 18px;position:relative}
+.profile-name{font-size:23px;margin:12px 0 5px}
+
+.profile-card{padding:12px;overflow:hidden}
+.profile-card .cover{height:230px;border-radius:12px}
+.profile-card .avatar{width:116px;height:116px;margin:-58px 0 0 20px;border-width:5px}
+.profile-card .profile-name{font-size:25px;margin:12px 0 4px}
+.profile-card .username{font-size:14px}
+.profile-card #profileBio{margin:10px 0}
+.profile-stats{display:flex;gap:28px;border-top:1px solid var(--line);margin-top:14px;padding-top:13px}
+.profile-stats div{display:flex;flex-direction:column;gap:3px}
+.profile-stats strong{font-size:19px;color:white}
+.profile-stats span{font-size:13px;color:var(--muted)}
+/* Photos de profil et commandes caméra */
+.profile-photo-click{display:block;padding:0;border:0;background:transparent;width:100%;text-align:left}
+.profile-photo-click:focus-visible,.camera-button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.profile-card .cover.profile-photo-click{cursor:zoom-in}
+.avatar-wrap{position:relative;width:max-content;max-width:100%;margin:-58px 0 0 20px}
+.profile-card .avatar-wrap .avatar{display:block;margin:0;cursor:zoom-in}
+.camera-button{position:absolute;right:2px;bottom:2px;width:36px;height:36px;padding:0;border:3px solid var(--panel);border-radius:50%;background:var(--gold);color:#111;font-size:18px;display:grid;place-items:center;z-index:2}
+.cover-edit-wrap{position:relative}
+.cover-camera-button{position:absolute;right:12px;bottom:12px;width:38px;height:38px;padding:0;border:3px solid var(--panel);border-radius:50%;background:var(--gold);color:#111;font-size:18px;display:grid;place-items:center;z-index:2}
+.photo-edit-menu{position:absolute;z-index:5;right:0;top:calc(100% + 7px);width:min(260px,85vw);padding:12px;background:#0b1728;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px #0009}
+.photo-edit-menu label{margin-top:0}
+.photo-edit-menu select{margin:6px 0 10px}
+.photo-edit-menu button{width:100%}
+.hidden-photo-input{display:none!important}
+#workspace.external-profile-mode>.panel:not(#externalProfilePanel){display:none!important}
+#externalProfilePanel{padding:14px}
+#externalProfilePanel .profile-card{padding:0}
+#externalProfilePanel .profile-card .cover{height:230px}
+#externalProfilePanel .profile-card .avatar{cursor:zoom-in}
+@media(max-width:520px){
+ .avatar-wrap{margin-top:-48px;margin-left:16px}
+ .camera-button{width:33px;height:33px}
+ .cover-camera-button{width:35px;height:35px}
+ #externalProfilePanel .profile-card .cover{height:175px}
+}
+@media(max-width:520px){
+ .profile-card .cover{height:175px}
+ .profile-card .avatar{width:96px;height:96px;margin-top:-48px}
+ .profile-card .profile-name{font-size:22px}
+ .profile-stats{gap:22px}
+}
+
+.profile-history{margin-top:18px}
+.profile-history h3{font-size:17px;margin:12px 0}
+.profile-history-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.profile-history-item{background:#0b1728;border:1px solid var(--line);border-radius:10px;padding:8px;min-width:0}
+.profile-history-item img{width:100%;height:130px;object-fit:cover;border-radius:7px}
+.profile-history-item p,.profile-history-empty{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+@media(min-width:600px){.profile-history-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
+.photo-viewer{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.96);display:none;align-items:center;justify-content:center;padding:14px}
+.photo-viewer.open{display:flex}
+.photo-viewer-content{width:100%;max-width:900px;max-height:95dvh;display:flex;flex-direction:column;gap:12px}
+.photo-viewer-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.photo-viewer-top strong{color:white}
+.photo-viewer-image-wrap{width:100%;height:min(72dvh,720px);overflow:auto;display:flex;align-items:center;justify-content:center;background:#05080d;border-radius:10px;touch-action:pan-x pan-y}
+.photo-viewer-image{max-width:100%;max-height:100%;object-fit:contain;transform:scale(1);transform-origin:center;transition:transform .15s}
+.photo-viewer-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.photo-viewer-actions button{flex:1;min-width:110px}
+.photo-viewer-close{background:#35445a;color:white}
+.photo-thumb-button{display:block;width:100%;padding:0;background:transparent;border:0}
+.photo-thumb-button img{cursor:zoom-in}
+.photo-zoom-label{color:#cbd5e1;text-align:center;font-size:12px}
+
+.username{color:var(--gold)}
+.nav{display:flex;gap:8px;flex-wrap:wrap}
+.post-head{display:flex;align-items:center;gap:12px;margin-bottom:13px}
+.post-avatar{width:43px;height:43px;border-radius:50%;object-fit:cover;background:#34445a}
+.post-author{font-weight:bold}
+.post-date{font-size:12px;color:var(--muted);margin-top:5px}
+.post-content{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;margin:12px 0}
+.post-media{display:block;max-width:100%;max-height:430px;object-fit:contain;border-radius:10px;margin:12px auto}
+.media-upload-panel{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#0d1a2b}
+.media-hint{font-size:13px;margin:9px 0}
+.media-preview{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px}
+.media-preview-item{min-width:0;padding:8px;background:#091525;border:1px solid var(--line);border-radius:9px}
+.media-preview-item img,.media-preview-item video{width:100%;max-height:180px;object-fit:contain;border-radius:6px}
+.media-preview-item audio{width:100%;max-width:100%}
+.media-preview-item small{display:block;overflow-wrap:anywhere;color:var(--muted);margin-top:6px}
+.media-preview-item button{margin-top:8px;padding:7px 10px}
+
+.post-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.post-actions button{padding:9px 13px}
+.like-active{background:#a83f55;color:white}
+.comment-list{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+.comment{padding:9px 0;border-bottom:1px solid #29394e}
+.comment strong{color:var(--gold)}
+.comment small{color:var(--muted)}
+.comment-form{display:flex;gap:8px;margin-top:12px}
+.comment-form input{margin:0;min-width:0}
+.comment-form button{white-space:nowrap}
+.feed-empty{text-align:center;padding:28px;color:var(--muted)}
+footer{text-align:center;color:#718096;padding:25px;font-size:13px}
+@media(max-width:520px){
+main{margin:10px auto;padding:9px}
+.panel,.post{padding:15px}
+.logo{font-size:20px}
+.comment-form{flex-direction:column}
+.comment-form button{width:100%}
+}
+
+/* BAWES SOCIAL ACCUEIL V1 */
+.home-v1{margin-bottom:18px}
+.home-welcome{display:flex;align-items:center;gap:15px;padding:20px 18px;margin-bottom:15px;border:1px solid #344765;border-radius:16px;background:linear-gradient(130deg,#142b4b,#101a2d 72%,#26334a)}
+.home-brand-mark{width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;border:2px solid var(--gold);border-radius:50%;color:var(--gold);font-size:34px;font-weight:900;box-shadow:0 0 0 4px #e6b84b20}
+.home-eyebrow{font-size:10px;letter-spacing:1.5px;color:var(--gold);font-weight:bold}
+.home-welcome h1{font-size:23px;margin:5px 0;color:#fff}
+.home-welcome p{margin:0;font-size:13px}
+.home-composer{display:grid;grid-template-columns:42px 1fr;gap:10px;align-items:center}
+.composer-avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#243c60;color:var(--gold);font-weight:bold;border:1px solid var(--gold)}
+.composer-prompt{background:#0b1728;color:#c6d0df;border:1px solid #35465d;border-radius:24px;text-align:left;font-weight:normal;min-height:44px}
+.composer-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;padding-top:5px;border-top:1px solid var(--line)}
+.composer-actions button{flex:1;min-width:85px}
+.home-section-heading,.home-feed-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.home-section-heading h2,.home-feed-heading h2{margin:0 0 4px;font-size:20px}
+.home-section-heading p,.home-feed-heading p{margin:0;font-size:13px}
+.coming-label{font-size:11px;color:var(--gold);border:1px solid #806b38;border-radius:20px;padding:6px 9px;white-space:nowrap}
+.stories-strip{display:flex;gap:11px;overflow-x:auto;padding:14px 2px 8px;scrollbar-width:thin}
+.story-tile{min-width:112px;width:112px;height:154px;border-radius:13px;border:1px solid #3b4b62;background:#0c192b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:10px;text-align:center}
+.story-tile strong{font-size:12px}
+.story-tile small{font-size:10px;color:var(--muted);font-weight:normal}
+.story-add{border-style:dashed;background:#172943}
+.story-plus{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#111;font-size:27px}
+.story-ring{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;border:3px solid var(--gold);color:var(--gold);font-size:22px;font-weight:bold}
+.stories-note{font-size:11px;margin:5px 0 0}
+.home-feed-heading{padding:5px 3px 12px}
+.social-bottom-nav{position:fixed;z-index:1000;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;padding:7px 4px calc(7px + env(safe-area-inset-bottom));background:#0b1525f5;border-top:1px solid #35465d;backdrop-filter:blur(12px)}
+.social-bottom-nav button{background:transparent;color:#c5d0df;padding:7px 2px 5px;border-radius:9px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;min-width:0}
+.social-bottom-nav button span{font-size:18px;line-height:1.1}
+.social-bottom-nav button.active{background:#263b58;color:var(--gold)}
+body{padding-bottom:76px}
+@media(max-width:520px){.home-welcome{padding:15px 12px}.home-welcome h1{font-size:19px}.home-brand-mark{width:49px;height:49px;flex-basis:49px}.home-section-heading h2,.home-feed-heading h2{font-size:18px}.social-bottom-nav button{font-size:9px}}
+
+
+#logoutButton{display:none}
+
+/* BAWES_FACEBOOK_STYLE_V3 */
+#bawesV3Header{
+  position:sticky;top:0;z-index:9999;
+  min-height:66px;padding:9px 4%;
+  display:flex;align-items:center;gap:22px;
+  background:#fff;border-bottom:1px solid #ddd;
+  box-shadow:0 2px 5px rgba(0,0,0,.08);
+  color:#172747;
+}
+.b3-brand{display:flex;align-items:center;gap:10px;min-width:210px}
+.b3-brand img{width:44px;height:44px;object-fit:contain;border-radius:50%}
+.b3-brand strong{font-size:19px;color:#172747}
+.b3-search{
+  background:#f0f2f5;border-radius:28px;padding:13px 18px;
+  color:#65676b;flex:1;max-width:480px;font-size:14px
+}
+.b3-header-actions{margin-left:auto;display:flex;gap:12px}
+.b3-header-actions a{
+  width:42px;height:42px;border-radius:50%;background:#f0f2f5;
+  display:grid;place-items:center;text-decoration:none;
+  color:#172747;font-size:23px
+}
+#bawesV3Stories{
+  display:flex;gap:12px;overflow-x:auto;padding:17px;
+  max-width:700px;margin:18px auto;background:#fff;
+  border-radius:12px;box-shadow:0 1px 3px #00000018
+}
+.b3-story{
+  flex:0 0 105px;height:155px;border-radius:12px;
+  background:linear-gradient(155deg,#172747,#315a91);
+  color:white;display:flex;flex-direction:column;
+  justify-content:space-between;align-items:center;
+  padding:12px 6px;text-align:center;font-size:12px;
+  overflow:hidden
+}
+.b3-story-picture{
+  width:48px;height:48px;border-radius:50%;
+  display:grid;place-items:center;background:#e7a928;
+  color:#172747;font-size:25px;font-weight:bold;
+  border:3px solid white
+}
+.b3-create{background:linear-gradient(155deg,#f5f6f8,#dce4f1);color:#172747}
+.b3-create .b3-story-picture{background:#172747;color:#fff}
+#bawesV3Left,#bawesV3Right{
+  position:fixed;top:90px;width:225px;z-index:10;
+  padding:14px;background:transparent;color:#172747
+}
+#bawesV3Left{left:12px}
+#bawesV3Right{right:12px}
+.b3-side-title{font-weight:800;padding:10px 8px;color:#172747}
+#bawesV3Left a{
+  display:block;padding:13px 10px;margin:3px 0;
+  text-decoration:none;color:#26364f;font-weight:600;
+  border-radius:9px
+}
+#bawesV3Left a:hover{background:#e8edf5}
+.b3-side-note{font-size:11px;color:#777;padding:15px 8px;line-height:1.6}
+.b3-right-card{
+  background:white;border-radius:10px;padding:14px;margin:8px 0;
+  font-size:13px;line-height:1.5;box-shadow:0 1px 3px #00000012
+}
+#homeV1{padding-top:8px}
+#feed{
+  max-width:680px;margin:18px auto!important;
+}
+#feed>*,#feed article{
+  border-radius:12px!important;
+}
+#socialBottomNav{
+  z-index:10000!important;
+  background:#fff!important;
+  box-shadow:0 -2px 12px #00000012!important;
+}
+@media(max-width:1050px){
+  #bawesV3Left,#bawesV3Right{display:none}
+}
+@media(max-width:600px){
+  #bawesV3Header{padding:8px 10px;gap:8px;min-height:58px}
+  .b3-brand{min-width:0;gap:6px}
+  .b3-brand img{width:36px;height:36px}
+  .b3-brand strong{font-size:14px}
+  .b3-search{font-size:0;padding:11px;flex:0 0 40px}
+  .b3-search:first-letter{font-size:20px}
+  .b3-header-actions{gap:5px}
+  .b3-header-actions a{width:35px;height:35px;font-size:19px}
+  #bawesV3Stories{margin:10px 0;padding:10px;border-radius:0}
+  .b3-story{flex-basis:92px;height:135px}
+  #feed{margin:10px 0!important;max-width:100%}
+}
+
+
+/* BAWES_SOCIAL_V4_CLEAN */
+:root{--b4-blue:#1877f2;--b4-navy:#172747;--b4-gold:#e7a928;--b4-bg:#f0f2f5}
+body{background:var(--b4-bg)!important;color:#1c1e21}
+#bawesV3Header{
+ position:sticky;top:0;z-index:99999;
+ min-height:62px;padding:7px 18px;
+ display:flex;align-items:center;gap:15px;
+ background:#fff;border-bottom:1px solid #ddd;
+ box-shadow:0 1px 4px #00000012
+}
+.b3-brand{min-width:190px}
+.b3-brand img{width:43px;height:43px;border:2px solid var(--b4-gold)}
+.b3-brand strong{color:var(--b4-navy);font-size:18px}
+.b3-search{background:#f0f2f5;border-radius:25px;padding:12px 17px}
+.b3-header-actions{display:flex;align-items:center;gap:8px}
+.b3-header-actions a,.b3-header-actions button{
+ display:inline-flex;align-items:center;justify-content:center;
+ min-height:40px;min-width:40px;border:0;border-radius:22px;
+ background:#f0f2f5;color:var(--b4-navy);text-decoration:none;
+ padding:8px 12px;font-weight:650
+}
+#bawesV3Stories{display:none!important}
+#bawesV3Left,#bawesV3Right{display:none!important}
+#homeV1{max-width:1180px;margin:0 auto;padding:18px 14px}
+#homeV1>*{box-sizing:border-box}
+#feed{max-width:720px;margin:18px auto!important}
+#feed>*,#feed article{
+ background:#fff;border:1px solid #e0e2e6;
+ border-radius:12px!important;box-shadow:0 1px 3px #0000000d;
+ margin-bottom:12px
+}
+#membersPanel{
+ background:#fff;border-radius:12px;padding:14px;
+ border:1px solid #e0e2e6;margin:14px auto;max-width:720px
+}
+#socialBottomNav{
+ position:fixed;bottom:0;left:0;right:0;z-index:99998;
+ background:#fff!important;border-top:1px solid #ddd;
+ box-shadow:0 -2px 10px #00000012!important
+}
+#socialBottomNav button{font-weight:650}
+body{padding-bottom:75px}
+button{cursor:pointer}
+input,textarea,select{
+ border-radius:9px!important;max-width:100%
+}
+@media(min-width:1051px){
+ #homeV1{display:block}
+ #feed{width:min(100%,720px)}
+}
+@media(max-width:700px){
+ #bawesV3Header{min-height:56px;padding:6px 9px;gap:7px}
+ .b3-brand{min-width:0;gap:5px}
+ .b3-brand img{width:36px;height:36px}
+ .b3-brand strong{font-size:13px}
+ .b3-search{font-size:0;flex:0 0 36px;padding:10px}
+ .b3-search:before{content:"⌕";font-size:21px}
+ .b3-header-actions{gap:4px}
+ .b3-header-actions a,.b3-header-actions button{
+  min-width:33px;min-height:34px;padding:5px;font-size:12px
+ }
+ #homeV1{padding:9px 7px}
+ #feed{width:100%;margin:10px auto!important}
+ #membersPanel{margin:10px 0;padding:11px}
+}
+
+</style>
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#071426">
+<link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
+
+<style id="BAWES_SOCIAL_V5_FACEBOOK_LAYOUT">
+/* BAWES SOCIAL V5 — Organisation Facebook avec identité BAWES */
+
+#workspace:not(.hidden) {
+  display: grid;
+  grid-template-columns: minmax(220px, 270px) minmax(0, 680px) minmax(220px, 290px);
+  grid-template-areas:
+    "header header header"
+    "left center right";
+  align-items: start;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 12px 16px 100px;
+  box-sizing: border-box;
+}
+
+#homeV1 {
+  display: contents;
+}
+
+#bawesV3Header {
+  grid-area: header;
+  grid-column: 1 / -1;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#bawesV3Stories {
+  display: none !important;
+}
+
+#bawesV3Left {
+  grid-area: left;
+  grid-column: 1;
+  grid-row: 2 / span 30;
+  position: sticky;
+  top: 85px;
+  align-self: start;
+  max-height: calc(100vh - 110px);
+  overflow-y: auto;
+  min-width: 0;
+}
+
+#bawesV3Right {
+  grid-area: right;
+  grid-column: 3;
+  grid-row: 2 / span 30;
+  position: sticky;
+  top: 85px;
+  align-self: start;
+  max-height: calc(100vh - 110px);
+  overflow-y: auto;
+  min-width: 0;
+}
+
+/* Colonne centrale : éléments existants, sans duplication */
+#homeV1 > .home-welcome,
+#homeV1 > .home-composer,
+#homeV1 > .home-stories,
+#homeV1 > .home-feed-heading,
+#workspace > #myProfilePanel,
+#workspace > #membersPanel,
+#workspace > #externalProfilePanel,
+#workspace > #postPanel,
+#workspace > #feedPanel {
+  grid-column: 2;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+#myProfilePanel,
+#membersPanel,
+#externalProfilePanel,
+#postPanel,
+#feedPanel {
+  margin-top: 0;
+  margin-bottom: 16px;
+}
+
+#workspace .panel {
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+#workspace img,
+#workspace video {
+  max-width: 100%;
+}
+
+#workspace input,
+#workspace textarea,
+#workspace select {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+#socialBottomNav {
+  z-index: 1000;
+}
+
+#socialBottomNav button {
+  min-width: 0;
+  flex: 1 1 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: clamp(9px, 1.2vw, 13px);
+}
+
+/* Tablettes */
+@media (max-width: 1050px) {
+  #workspace:not(.hidden) {
+    grid-template-columns: minmax(180px, 230px) minmax(0, 1fr);
+    grid-template-areas:
+      "header header"
+      "left center";
+    gap: 12px;
+  }
+
+  #bawesV3Right {
+    display: none !important;
+  }
+
+  #bawesV3Left {
+    grid-column: 1;
+  }
+
+  #homeV1 > .home-welcome,
+  #homeV1 > .home-composer,
+  #homeV1 > .home-stories,
+  #homeV1 > .home-feed-heading,
+  #workspace > #myProfilePanel,
+  #workspace > #membersPanel,
+  #workspace > #externalProfilePanel,
+  #workspace > #postPanel,
+  #workspace > #feedPanel {
+    grid-column: 2;
+  }
+}
+
+/* Téléphones */
+@media (max-width: 700px) {
+  #workspace:not(.hidden) {
+    display: block;
+    width: 100%;
+    padding: 6px 8px 95px;
+  }
+
+  #homeV1 {
+    display: contents;
+  }
+
+  #bawesV3Header {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    margin-bottom: 10px;
+  }
+
+  #bawesV3Left,
+  #bawesV3Right {
+    display: none !important;
+  }
+
+  #homeV1 > .home-welcome,
+  #homeV1 > .home-composer,
+  #homeV1 > .home-stories,
+  #homeV1 > .home-feed-heading,
+  #workspace > #myProfilePanel,
+  #workspace > #membersPanel,
+  #workspace > #externalProfilePanel,
+  #workspace > #postPanel,
+  #workspace > #feedPanel {
+    width: 100%;
+    max-width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  #socialBottomNav {
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  #socialBottomNav button {
+    padding-left: 2px;
+    padding-right: 2px;
+    font-size: 9px;
+  }
+}
+</style>
+
+
+<style id="BAWES_SOCIAL_V6_WHITE_FACEBOOK">
+/* BAWES SOCIAL V6 — Interface blanche inspirée des réseaux sociaux modernes */
+
+:root {
+  --bawes-bg: #f0f2f5;
+  --bawes-white: #ffffff;
+  --bawes-text: #1c1e21;
+  --bawes-muted: #65676b;
+  --bawes-line: #e4e6eb;
+  --bawes-blue: #1877f2;
+  --bawes-gold: #d6a52b;
+}
+
+html, body {
+  background: var(--bawes-bg) !important;
+  color: var(--bawes-text) !important;
+  font-family: Arial, Helvetica, sans-serif !important;
+}
+
+body {
+  margin: 0;
+}
+
+#workspace:not(.hidden) {
+  display: grid !important;
+  grid-template-columns: minmax(220px, 280px) minmax(380px, 680px) minmax(220px, 300px) !important;
+  grid-template-areas:
+    "header header header"
+    "left center right" !important;
+  justify-content: center !important;
+  align-items: start !important;
+  gap: 16px !important;
+  width: 100% !important;
+  max-width: 1600px !important;
+  margin: 0 auto !important;
+  padding: 12px 16px 100px !important;
+  box-sizing: border-box !important;
+  background: var(--bawes-bg) !important;
+}
+
+#homeV1 {
+  display: contents !important;
+}
+
+#bawesV3Header {
+  grid-area: header !important;
+  grid-column: 1 / -1 !important;
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 100 !important;
+  width: 100% !important;
+  background: var(--bawes-white) !important;
+  color: var(--bawes-text) !important;
+  border-bottom: 1px solid var(--bawes-line) !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,.06) !important;
+  border-radius: 0 0 10px 10px !important;
+}
+
+#bawesV3Left {
+  display: block !important;
+  grid-area: left !important;
+  grid-column: 1 !important;
+  grid-row: 2 / span 40 !important;
+  position: sticky !important;
+  top: 82px !important;
+  align-self: start !important;
+  max-height: calc(100vh - 100px) !important;
+  overflow-y: auto !important;
+  background: transparent !important;
+}
+
+#bawesV3Right {
+  display: block !important;
+  grid-area: right !important;
+  grid-column: 3 !important;
+  grid-row: 2 / span 40 !important;
+  position: sticky !important;
+  top: 82px !important;
+  align-self: start !important;
+  max-height: calc(100vh - 100px) !important;
+  overflow-y: auto !important;
+  background: transparent !important;
+}
+
+#bawesV3Stories {
+  display: none !important;
+}
+
+/* Les éléments fonctionnels restent dans leur emplacement d'origine */
+#homeV1 > .home-welcome,
+#homeV1 > .home-composer,
+#homeV1 > .home-stories,
+#homeV1 > .home-feed-heading,
+#workspace > #myProfilePanel,
+#workspace > #membersPanel,
+#workspace > #externalProfilePanel,
+#workspace > #postPanel,
+#workspace > #feedPanel {
+  grid-column: 2 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* Cartes blanches */
+#workspace .panel,
+#workspace .home-composer,
+#workspace .home-stories,
+#workspace .home-welcome,
+#workspace .home-feed-heading {
+  background: var(--bawes-white) !important;
+  color: var(--bawes-text) !important;
+  border: 1px solid var(--bawes-line) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 1px 2px rgba(0,0,0,.05) !important;
+  box-sizing: border-box !important;
+}
+
+#workspace .panel {
+  padding: 16px !important;
+  margin-top: 0 !important;
+  margin-bottom: 14px !important;
+}
+
+#workspace h1,
+#workspace h2,
+#workspace h3,
+#workspace strong {
+  color: var(--bawes-text) !important;
+}
+
+#workspace p,
+#workspace label,
+#workspace small {
+  color: var(--bawes-muted);
+}
+
+#workspace input,
+#workspace textarea,
+#workspace select {
+  width: 100%;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 10px 12px;
+  border: 1px solid var(--bawes-line) !important;
+  border-radius: 8px !important;
+  background: #f7f8fa !important;
+  color: var(--bawes-text) !important;
+  box-sizing: border-box !important;
+}
+
+#workspace textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+
+#workspace button {
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+#workspace button[type="submit"],
+#workspace .primary {
+  background: var(--bawes-blue) !important;
+  color: #fff !important;
+  border: 1px solid var(--bawes-blue) !important;
+  font-weight: 600;
+}
+
+#workspace button.secondary {
+  background: #e7f3ff !important;
+  color: var(--bawes-blue) !important;
+  border: 1px solid transparent !important;
+}
+
+#workspace img,
+#workspace video {
+  max-width: 100%;
+  border-radius: 8px;
+}
+
+#bawesV3Left > *,
+#bawesV3Right > * {
+  margin-bottom: 10px;
+  border-radius: 10px;
+}
+
+#socialBottomNav {
+  background: #fff !important;
+  border-top: 1px solid var(--bawes-line) !important;
+  box-shadow: 0 -2px 8px rgba(0,0,0,.06) !important;
+  z-index: 1000 !important;
+}
+
+#socialBottomNav button {
+  color: var(--bawes-muted) !important;
+  background: transparent !important;
+  border: 0 !important;
+  font-weight: 600;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+#socialBottomNav button.active {
+  color: var(--bawes-blue) !important;
+  border-top: 3px solid var(--bawes-blue) !important;
+}
+
+#socialBottomNav button span {
+  display: block;
+  font-size: 20px;
+  margin-bottom: 3px;
+}
+
+/* Tablette : deux colonnes */
+@media (max-width: 1100px) {
+  #workspace:not(.hidden) {
+    grid-template-columns: minmax(190px, 240px) minmax(0, 680px) !important;
+    grid-template-areas:
+      "header header"
+      "left center" !important;
+  }
+
+  #bawesV3Right {
+    display: none !important;
+  }
+
+  #homeV1 > .home-welcome,
+  #homeV1 > .home-composer,
+  #homeV1 > .home-stories,
+  #homeV1 > .home-feed-heading,
+  #workspace > #myProfilePanel,
+  #workspace > #membersPanel,
+  #workspace > #externalProfilePanel,
+  #workspace > #postPanel,
+  #workspace > #feedPanel {
+    grid-column: 2 !important;
+  }
+}
+
+/* Téléphone : fil central en pleine largeur */
+@media (max-width: 700px) {
+  #workspace:not(.hidden) {
+    display: block !important;
+    padding: 6px 7px 90px !important;
+    width: 100% !important;
+  }
+
+  #bawesV3Header {
+    position: sticky !important;
+    top: 0 !important;
+    width: 100% !important;
+    margin-bottom: 8px !important;
+    border-radius: 0 0 10px 10px !important;
+  }
+
+  #bawesV3Left,
+  #bawesV3Right {
+    display: none !important;
+  }
+
+  #homeV1 > .home-welcome,
+  #homeV1 > .home-composer,
+  #homeV1 > .home-stories,
+  #homeV1 > .home-feed-heading,
+  #workspace > #myProfilePanel,
+  #workspace > #membersPanel,
+  #workspace > #externalProfilePanel,
+  #workspace > #postPanel,
+  #workspace > #feedPanel {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
+  #workspace .panel {
+    padding: 12px !important;
+    border-radius: 10px !important;
+  }
+
+  #socialBottomNav {
+    display: flex !important;
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    padding: 5px 2px calc(5px + env(safe-area-inset-bottom)) !important;
+  }
+
+  #socialBottomNav button {
+    font-size: 9px !important;
+    padding: 5px 1px !important;
+    white-space: normal !important;
+  }
+
+  #socialBottomNav button span {
+    font-size: 19px !important;
+  }
+}
+</style>
+
+
+<style id="bawes-social-facebook-structure">
+:root{--fb-blue:#0866ff;--fb-bg:#f0f2f5;--fb-white:#fff;--fb-text:#1c1e21;--fb-muted:#65676b;--fb-border:#dddfe2}
+html,body{background:var(--fb-bg)!important;color:var(--fb-text)!important;font-family:Arial,Helvetica,sans-serif!important}
+#workspace{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+#homeV1{max-width:680px!important;width:100%!important;margin:12px auto!important;padding:0 8px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#bawesV3Header{position:sticky!important;top:0!important;z-index:1000!important;background:#fff!important;border-bottom:1px solid var(--fb-border)!important;border-radius:0!important;box-shadow:0 1px 3px #0001!important;padding:8px 12px!important}
+#myProfilePanel{display:none!important}
+body.bawes-own-profile #myProfilePanel{display:block!important;max-width:680px!important;margin:12px auto!important}
+body.bawes-own-profile #homeV1{display:none!important}
+#homeV1 .panel,#homeV1 section,#homeV1 .card,#homeV1 .story-tile,#homeV1 #feedPanel{background:#fff!important;color:var(--fb-text)!important;border:1px solid #e4e6eb!important;border-radius:10px!important;box-shadow:0 1px 2px #00000012!important;margin:0 0 12px!important}
+#homeV1 .panel,#homeV1 section{padding:14px!important}
+#homeV1 .welcome-hero,#homeV1 .home-intro,#homeV1 .community-intro{display:none!important}
+#homeV1 input,#homeV1 textarea,#homeV1 select{background:#f0f2f5!important;color:#1c1e21!important;border:1px solid #ccd0d5!important;border-radius:8px!important}
+#homeV1 button{border-radius:8px!important}
+#postPanel.bawes-post-modal{display:none!important}
+#postPanel.bawes-post-modal.open{display:block!important;position:fixed!important;z-index:3000!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:min(94vw,600px)!important;max-height:88vh!important;overflow:auto!important;background:#fff!important;border:1px solid #ddd!important;border-radius:12px!important;padding:18px!important;box-shadow:0 12px 50px #0005!important}
+#bawesPostBackdrop{display:none;position:fixed;inset:0;background:#0006;z-index:2999}
+#bawesPostBackdrop.open{display:block}
+#bawesClosePost{float:right;background:#e4e6eb!important;color:#1c1e21!important;border:0!important;border-radius:50%!important;width:36px;height:36px}
+.nav,.bottom-nav,#bottomNav{background:#fff!important;border-top:1px solid var(--fb-border)!important}
+@media(max-width:700px){#homeV1{margin:8px auto!important;padding:0 6px!important}#bawesV3Header{padding:6px 8px!important}#homeV1 .panel,#homeV1 section{padding:12px!important}}
+</style>
+
+<style id="bawes-facebook-final-css">
+:root{--bg:#f0f2f5;--panel:#fff;--text:#1c1e21;--muted:#65676b;--line:#e4e6eb;--blue:#1877f2;--gold:#e6b84b}
+html,body{background:var(--bg)!important;color:var(--text)!important;font-family:Arial,Helvetica,sans-serif!important}
+body{padding-bottom:24px!important}
+#status{background:#e7f3ff!important;color:#1c1e21!important;border:1px solid #cfe3ff!important}
+#workspace{max-width:100%!important;margin:0!important;padding:0!important}
+#bawesAppHeader{position:sticky;top:0;z-index:1000;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 1px 3px #00000012}
+.bawes-head-row{height:66px;max-width:1100px;margin:auto;padding:8px 16px;display:flex;align-items:center;gap:12px}
+.bawes-brand{font-size:25px;font-weight:800;letter-spacing:-.8px;color:var(--blue);white-space:nowrap;margin-right:auto}
+.bawes-head-actions{display:flex;align-items:center;gap:9px}
+.bawes-icon-btn{width:44px;height:44px;border:0;border-radius:50%;background:#e4e6eb;color:#1c1e21;font-size:24px;display:grid;place-items:center;padding:0}
+.bawes-icon-btn.primary{background:var(--blue);color:white}
+.bawes-top-nav{max-width:900px;height:58px;margin:auto;display:grid;grid-template-columns:repeat(6,1fr);border-top:1px solid #f0f0f0}
+.bawes-top-nav button{position:relative;border:0;background:transparent;color:#65676b;font-size:24px;display:flex;align-items:center;justify-content:center;gap:4px;padding:5px 2px}
+.bawes-top-nav button.active{color:var(--blue)}
+.bawes-top-nav button.active:after{content:"";position:absolute;bottom:0;left:12%;right:12%;height:4px;background:var(--blue);border-radius:5px 5px 0 0}
+.bawes-nav-label{display:none;font-size:11px;font-weight:600}
+#bawesPageHost{max-width:760px;margin:14px auto;padding:0 12px}
+.bawes-page{display:none;min-width:0}
+.bawes-page.active{display:block}
+#homePage .home-welcome,#homePage #bawesV3Header,#homePage #bawesV3Stories,#homePage #bawesV3Left,#homePage #bawesV3Right{display:none!important}
+.home-composer,.home-stories,.home-feed-heading,.panel,.post{background:#fff!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:16px!important;box-shadow:0 1px 2px #00000012!important;margin:0 0 12px!important;padding:16px!important}
+.home-composer{display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px;align-items:center}
+.composer-avatar{width:44px;height:44px;border-radius:50%;background:#e4e6eb;color:var(--blue);display:grid;place-items:center;font-weight:bold}
+.composer-prompt{width:100%;text-align:left;border-radius:24px!important;background:#f0f2f5!important;color:#65676b!important;font-weight:400!important;padding:13px 16px!important}
+.composer-actions{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.composer-actions button{background:#e7f3ff!important;color:var(--blue)!important;padding:10px 5px!important}
+.home-section-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.home-section-heading h2,.home-feed-heading h2{font-size:21px;color:var(--text)!important;margin:0 0 5px}
+.home-section-heading p,.home-feed-heading p{margin:0;color:var(--muted)!important}
+.stories-strip{display:flex;gap:10px;overflow-x:auto;padding:12px 0 3px;scrollbar-width:thin}
+.story-tile{flex:0 0 145px;min-height:205px;border:1px solid var(--line)!important;border-radius:14px!important;background:#fff!important;color:var(--text)!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;text-align:center}
+.story-add .story-plus,.story-ring{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:#e7f3ff;color:var(--blue);font-size:32px;border:4px solid var(--blue)}
+.story-add .story-plus{border:0}
+.story-tile strong{color:var(--text)!important}.story-tile small{color:var(--muted)!important}
+.stories-note{display:none}
+.home-feed-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.home-feed-heading button,.secondary{background:#e7f3ff!important;color:var(--blue)!important}
+#feedPanel{padding:16px!important}
+#feedPanel h2,#membersPanel h2,.bawes-page h2{color:var(--text)!important}
+#feed .post,#feedPanel .post{background:#fff!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:14px!important;box-shadow:0 1px 2px #0001!important}
+#feed p,#feedPanel p,.panel p{color:var(--muted)}
+#profilePage .profile-card{padding:0!important;overflow:hidden}
+#profilePage .cover{border-radius:0!important;background-color:#d8dadf!important}
+#profilePage .avatar{border-color:#fff!important}
+#profilePage .panel{padding:18px!important}
+#profilePage input,#profilePage textarea,#friendsPage input,#searchPage input{background:#f0f2f5!important;color:#1c1e21!important;border:1px solid #ccd0d5!important}
+#profilePage label,#friendsPage label{color:#65676b}
+#friendsPage #membersPanel{margin-bottom:12px!important}
+#friendsPage #externalProfilePanel{margin-top:12px!important}
+.bawes-placeholder{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px;text-align:center;color:var(--muted)}
+.bawes-placeholder h2{color:var(--text)!important}
+#bawesMenuPanel{display:none;position:absolute;right:12px;top:62px;width:min(280px,calc(100vw - 24px));background:#fff;border:1px solid var(--line);box-shadow:0 8px 28px #0002;border-radius:14px;padding:10px;z-index:1100}
+#bawesMenuPanel.open{display:block}
+#bawesMenuPanel button{display:block;width:100%;text-align:left;background:#fff;color:#1c1e21;border-radius:9px;margin:2px 0}
+#logoutButton{width:100%;margin-top:6px;background:#e4e6eb!important;color:#1c1e21!important}
+#postPanel.bawes-post-modal{background:#fff!important;color:#1c1e21!important}
+#postPanel input,#postPanel textarea,#postPanel select{background:#f0f2f5!important;color:#1c1e21!important;border:1px solid #ccd0d5!important}
+#postPanel h2,#postPanel h3{color:#1c1e21!important}
+#postPanel label{color:#65676b}
+#bawesPostBackdrop{background:#0008!important}
+@media(min-width:700px){.bawes-nav-label{display:inline}.bawes-top-nav button{font-size:20px}.bawes-top-nav button{flex-direction:row}.bawes-brand{font-size:29px}#bawesPageHost{margin-top:18px}}
+@media(max-width:420px){.bawes-head-row{padding:7px 12px}.bawes-brand{font-size:22px}.bawes-icon-btn{width:40px;height:40px}.bawes-top-nav{height:54px}.bawes-top-nav button{font-size:22px}.story-tile{flex-basis:135px;min-height:190px}}
+</style>
+
+
+<style id="bawes-social-instagram-exact-v9">
+:root{--v9-blue:#0866ff;--v9-text:#111;--v9-muted:#65676b;--v9-line:#e7e7e7;--v9-bg:#fff}
+html,body{background:#fff!important;color:var(--v9-text)!important;font-family:Arial,Helvetica,sans-serif!important}
+body{padding:0 0 calc(66px + env(safe-area-inset-bottom))!important;margin:0!important}
+#status{display:none!important}
+#workspace{width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;background:#fff!important}
+#bawesAppHeader{position:sticky!important;top:0!important;z-index:10000!important;background:#fff!important;border:0!important;border-bottom:1px solid var(--v9-line)!important;box-shadow:none!important;padding:0!important;margin:0!important}
+#bawesAppHeader>.bawes-head-row{height:58px!important;min-height:58px!important;max-width:760px!important;width:100%!important;margin:0 auto!important;padding:5px 14px!important;display:flex!important;align-items:center!important;gap:10px!important}
+#bawesAppHeader .bawes-brand{font-size:25px!important;line-height:1!important;letter-spacing:-1px!important;font-weight:900!important;color:#111!important;margin:0 auto 0 0!important;white-space:nowrap!important}
+#bawesAppHeader .bawes-brand span{color:var(--v9-blue)!important}
+#bawesAppHeader .bawes-head-actions{display:flex!important;align-items:center!important;gap:14px!important}
+#bawesAppHeader .bawes-icon-btn{width:34px!important;height:40px!important;min-width:34px!important;border:0!important;border-radius:0!important;background:transparent!important;color:#111!important;font-size:29px!important;line-height:1!important;padding:0!important;box-shadow:none!important}
+#bawesAppHeader .bawes-icon-btn.primary{background:transparent!important;color:#111!important}
+#bawesMenuPanel{top:54px!important;right:10px!important}
+#bawesAppHeader .bawes-top-nav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;z-index:100000!important;width:100%!important;max-width:760px!important;height:64px!important;margin:0 auto!important;padding:3px 5px calc(3px + env(safe-area-inset-bottom))!important;display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;align-items:center!important;background:#fff!important;border-top:1px solid var(--v9-line)!important;border-bottom:0!important;box-shadow:none!important}
+#bawesAppHeader .bawes-top-nav button{position:relative!important;min-width:0!important;height:57px!important;padding:3px 0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#111!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:1px!important;font-size:27px!important;line-height:1!important;box-shadow:none!important}
+#bawesAppHeader .bawes-top-nav button .nav-icon{font-size:27px!important;line-height:28px!important}
+#bawesAppHeader .bawes-nav-label{display:block!important;font-size:10px!important;font-weight:600!important;line-height:13px!important;white-space:nowrap!important;color:inherit!important}
+#bawesAppHeader .bawes-top-nav button.active{color:var(--v9-blue)!important}
+#bawesAppHeader .bawes-top-nav button.active:after{content:""!important;position:absolute!important;left:12%!important;right:12%!important;bottom:0!important;height:3px!important;border-radius:4px 4px 0 0!important;background:var(--v9-blue)!important}
+#bawesPageHost{width:100%!important;max-width:760px!important;margin:0 auto!important;padding:0!important;background:#fff!important}
+.bawes-page{min-width:0!important}
+#homePage .home-welcome,#homePage #bawesV3Header,#homePage #bawesV3Stories,#homePage #bawesV3Left,#homePage #bawesV3Right{display:none!important}
+#homePage .home-stories{display:block!important;margin:0!important;padding:12px 10px 8px!important;border:0!important;border-bottom:1px solid var(--v9-line)!important;border-radius:0!important;background:#fff!important;box-shadow:none!important}
+#homePage .home-section-heading{display:none!important}
+#homePage .stories-strip{display:flex!important;align-items:flex-start!important;gap:12px!important;overflow-x:auto!important;padding:0 0 5px!important;margin:0!important;scrollbar-width:none!important}
+#homePage .stories-strip::-webkit-scrollbar{display:none!important}
+#homePage .story-tile{flex:0 0 78px!important;width:78px!important;min-width:78px!important;min-height:0!important;height:auto!important;max-height:none!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#111!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:5px!important;overflow:visible!important}
+#homePage .story-tile strong{font-size:11px!important;line-height:14px!important;font-weight:600!important;max-width:78px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;color:#111!important}
+#homePage .story-tile small,#homePage .stories-note{display:none!important}
+#homePage .story-ring,#homePage .story-add .story-plus{width:66px!important;height:66px!important;min-width:66px!important;border-radius:50%!important;display:grid!important;place-items:center!important;background:#f4f7ff!important;color:var(--v9-blue)!important;border:3px solid transparent!important;box-shadow:0 0 0 2px #fff,0 0 0 4px #e1306c!important;font-size:25px!important;font-weight:700!important}
+#homePage .story-add .story-plus{border:0!important;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--v9-blue)!important;font-size:34px!important}
+#homePage .home-composer{display:grid!important;grid-template-columns:48px minmax(0,1fr)!important;gap:8px!important;align-items:center!important;margin:0!important;padding:11px 12px!important;border:0!important;border-bottom:1px solid var(--v9-line)!important;border-radius:0!important;background:#fff!important;box-shadow:none!important}
+#homePage .composer-avatar{width:42px!important;height:42px!important;border-radius:50%!important;background:#e7f0ff!important;color:var(--v9-blue)!important;border:1px solid #d5e4ff!important}
+#homePage .composer-prompt{min-width:0!important;width:100%!important;height:43px!important;padding:10px 15px!important;border:0!important;border-radius:24px!important;background:#f1f2f6!important;color:#65676b!important;font-size:15px!important;text-align:left!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;box-shadow:none!important}
+#homePage .composer-actions{grid-column:1/-1!important;display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:6px!important;padding:8px 0 0!important;border-top:0!important}
+#homePage .composer-actions button{min-height:34px!important;padding:5px!important;border:0!important;border-radius:8px!important;background:#fff!important;color:#1877f2!important;font-size:13px!important;font-weight:700!important;box-shadow:none!important}
+#homePage .home-feed-heading{display:none!important}
+#homePage #feedPanel{padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:#fff!important;box-shadow:none!important}
+#homePage #feedPanel>div:first-child,#homePage #feedPanel>p{display:none!important}
+#homePage #feed{margin:0!important;padding:0!important}
+#homePage #feed>.post,#homePage #feed article,#homePage #feed>div:not(.feed-empty){margin:0 0 8px!important;padding:12px!important;border:0!important;border-bottom:1px solid var(--v9-line)!important;border-radius:0!important;background:#fff!important;color:#111!important;box-shadow:none!important}
+#homePage #feed .post p{color:#111!important}
+#homePage #feed img{max-width:100%!important;height:auto!important}
+#homePage #feed button{border-radius:8px!important}
+#profilePage .profile-card,#profilePage .panel{border-radius:0!important;box-shadow:none!important}
+#friendsPage,#messagesPage,#reelsPage,#alertsPage,#dashboardPage,#searchPage{min-height:75vh!important;background:#fff!important}
+#friendsPage .panel,#messagesPage .panel,#reelsPage .panel,#alertsPage .panel,#dashboardPage .panel,#searchPage .panel{border-radius:0!important;box-shadow:none!important}
+#postPanel.bawes-post-modal{border-radius:16px!important}
+@media(min-width:761px){
+ body{padding-bottom:0!important;background:#f5f6f7!important}
+ #bawesAppHeader>.bawes-head-row,#bawesPageHost{max-width:650px!important}
+ #bawesAppHeader .bawes-top-nav{position:fixed!important;left:50%!important;transform:translateX(-50%)!important}
+ #homePage .home-stories,#homePage .home-composer,#homePage #feedPanel{border-left:1px solid var(--v9-line)!important;border-right:1px solid var(--v9-line)!important}
+}
+@media(max-width:390px){
+ #bawesAppHeader>.bawes-head-row{padding-left:10px!important;padding-right:10px!important}
+ #bawesAppHeader .bawes-brand{font-size:23px!important}
+ #bawesAppHeader .bawes-head-actions{gap:9px!important}
+ #bawesAppHeader .bawes-top-nav button .nav-icon{font-size:24px!important}
+ #bawesAppHeader .bawes-nav-label{font-size:9px!important}
+ #homePage .story-tile{flex-basis:72px!important;width:72px!important;min-width:72px!important}
+ #homePage .story-ring,#homePage .story-add .story-plus{width:60px!important;height:60px!important;min-width:60px!important}
+}
+</style>
+
+
+<style id="bawes-social-instagram-header-refinement">
+#bawesAppHeader .legacy-controls{display:none!important}
+#bawesAppHeader .bawes-head-actions{gap:18px!important}
+#bawesAppHeader .bawes-icon-btn.top-badge{position:relative!important;display:grid!important;place-items:center!important;font-size:28px!important}
+#bawesAppHeader .bawes-icon-btn.top-badge i{position:absolute!important;right:-5px!important;top:-1px!important;min-width:17px!important;height:17px!important;padding:0 4px!important;border-radius:12px!important;background:#e41e3f!important;color:#fff!important;font-size:10px!important;font-style:normal!important;font-weight:700!important;line-height:17px!important;text-align:center!important}
+#bawesAppHeader .bawes-top-nav button#bawesBottomMenuOpen{color:#111!important}
+</style>
+
+<style id="bawes-social-friends-v10">
+#friendsPage{padding:0 0 18px!important;background:#f6f7f9!important}
+#friendsPage #membersPanel{padding:16px 13px!important;margin:0!important;border:0!important;border-radius:0!important;background:#f6f7f9!important;box-shadow:none!important}
+#friendsPage #membersPanel>h2{margin:4px 0 15px!important;font-size:23px!important;font-weight:800!important;color:#111!important}
+#friendsPage #membersPanel>label{display:block!important;margin:0 0 7px!important;font-size:13px!important;font-weight:700!important;color:#555!important}
+#friendsPage #memberSearch{width:100%!important;height:46px!important;padding:0 14px!important;border:1px solid #e0e3e8!important;border-radius:12px!important;background:#fff!important;font-size:15px!important}
+#friendsPage #searchMembersButton,#friendsPage #refreshFollowRequestsButton{min-height:42px!important;margin-top:8px!important;padding:0 17px!important;border:0!important;border-radius:10px!important;background:#0866ff!important;color:#fff!important;font-weight:700!important}
+#friendsPage #memberSearchResults,#friendsPage #followRequests,#friendsPage #myFollows{display:grid!important;grid-template-columns:1fr!important;gap:10px!important;margin-top:12px!important}
+#friendsPage #membersPanel hr{margin:20px 0!important;border:0!important;border-top:1px solid #e2e5e9!important}
+#friendsPage #membersPanel h3{margin:19px 0 8px!important;font-size:17px!important;font-weight:800!important;color:#171717!important}
+#friendsPage .friend-card{display:flex!important;align-items:center!important;gap:12px!important;min-width:0!important;padding:12px!important;border:1px solid #e7e9ed!important;border-radius:15px!important;background:#fff!important;box-shadow:0 2px 8px #1018280a!important}
+#friendsPage .friend-avatar-button,#friendsPage .friend-avatar-fallback{position:relative!important;display:grid!important;place-items:center!important;flex:0 0 68px!important;width:68px!important;height:68px!important;padding:0!important;overflow:hidden!important;border:3px solid #fff!important;border-radius:50%!important;background:#e8f1ff!important;box-shadow:0 0 0 2px #1877f2!important;color:#0866ff!important;font-size:25px!important;font-weight:800!important}
+#friendsPage .friend-avatar-button{cursor:zoom-in!important}
+#friendsPage .friend-avatar-button img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
+#friendsPage .friend-card-main{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;align-items:flex-start!important;gap:4px!important;min-width:0!important}
+#friendsPage .friend-card-main>strong{font-size:15px!important;line-height:1.25!important;font-weight:800!important;color:#171717!important;overflow-wrap:anywhere!important}
+#friendsPage .friend-username{font-size:12px!important;color:#73777f!important}
+#friendsPage .friend-status{margin:2px 0!important;font-size:12px!important;color:#6b7078!important}
+#friendsPage .friend-actions{display:flex!important;flex-wrap:wrap!important;gap:7px!important;margin-top:6px!important;width:100%!important}
+#friendsPage .friend-actions button{min-height:34px!important;padding:6px 11px!important;border:0!important;border-radius:8px!important;background:#0866ff!important;color:#fff!important;font-size:12px!important;font-weight:700!important}
+#friendsPage .friend-actions button.secondary{background:#edf2f8!important;color:#1b1f24!important}
+#friendsPage .friend-actions button:disabled{opacity:.65!important}
+#friendsPage #externalProfilePanel{margin:0!important;padding:0 0 18px!important;border:0!important;border-radius:0!important;background:#fff!important;box-shadow:none!important}
+#friendsPage #externalProfileBack{margin:12px!important}
+#friendsPage #externalProfilePanel .profile-card{border:0!important;border-radius:0!important;box-shadow:none!important}
+#friendsPage #externalProfilePanel .profile-card .cover{height:185px!important;background-size:cover!important;background-position:center!important}
+#friendsPage #externalProfilePanel .profile-card .avatar{width:112px!important;height:112px!important;object-fit:cover!important;border:4px solid #fff!important;box-shadow:0 1px 5px #0002!important}
+#friendsPage #externalProfilePanel .profile-photo-click{cursor:zoom-in!important}
+#friendsPage #externalProfilePanel .profile-name{margin-top:8px!important;font-size:23px!important;font-weight:800!important}
+@media(min-width:600px){
+ #friendsPage #membersPanel{max-width:650px!important;margin:0 auto!important;padding:20px!important}
+ #friendsPage #memberSearchResults,#friendsPage #followRequests,#friendsPage #myFollows{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #friendsPage .friend-avatar-button,#friendsPage .friend-avatar-fallback{flex-basis:76px!important;width:76px!important;height:76px!important}
+}
+@media(max-width:390px){
+ #friendsPage .friend-card{gap:10px!important;padding:10px!important}
+ #friendsPage .friend-avatar-button,#friendsPage .friend-avatar-fallback{flex-basis:60px!important;width:60px!important;height:60px!important}
+ #friendsPage .friend-actions button{font-size:11px!important;padding:6px 9px!important}
+}
+</style>
+
+
+<style id="bawes-reels-v11">
+#reelsPage{background:#f3f4f6!important;min-height:100vh!important;padding:0 0 22px!important}
+#reelsPage .reels-shell{max-width:680px!important;margin:0 auto!important}
+#reelsPage .reels-heading{position:sticky!important;top:58px!important;z-index:20!important;display:flex!important;align-items:center!important;justify-content:space-between!important;padding:13px 16px!important;background:#fff!important;border-bottom:1px solid #e5e7eb!important}
+#reelsPage .reels-heading h2{margin:0!important;font-size:21px!important;font-weight:900!important;color:#111!important}
+#reelsPage .reels-heading p{margin:3px 0 0!important;font-size:12px!important;color:#6b7280!important}
+#reelsPage #reelsRefresh{width:38px!important;height:38px!important;border:0!important;border-radius:50%!important;background:#edf4ff!important;color:#0866ff!important;font-size:25px!important}
+#reelsPage .reels-feed{display:flex!important;flex-direction:column!important;gap:12px!important;padding:10px 0!important}
+#reelsPage .reels-loading,#reelsPage .reels-empty{padding:30px 18px!important;text-align:center!important;background:#fff!important;color:#4b5563!important}
+#reelsPage .reels-empty strong{display:block!important;color:#111!important;font-size:17px!important}
+#reelsPage .reels-empty p{font-size:13px!important;line-height:1.5!important}
+#reelsPage .reels-video-card{overflow:hidden!important;background:#fff!important;border:0!important;border-bottom:1px solid #e5e7eb!important;box-shadow:0 1px 4px #1111!important}
+#reelsPage .reels-author-row{display:flex!important;align-items:center!important;gap:10px!important;padding:12px 13px 8px!important}
+#reelsPage .reels-author-avatar,#reelsPage .reels-comment-avatar{display:grid!important;place-items:center!important;flex:0 0 44px!important;width:44px!important;height:44px!important;padding:0!important;overflow:hidden!important;border:2px solid #1877f2!important;border-radius:50%!important;background:#e8f1ff!important;color:#0866ff!important;font-weight:800!important}
+#reelsPage .reels-author-avatar img,#reelsPage .reels-comment-avatar img{width:100%!important;height:100%!important;object-fit:cover!important}
+#reelsPage .reels-author-info{display:flex!important;flex:1!important;flex-direction:column!important;align-items:flex-start!important;min-width:0!important;border:0!important;background:transparent!important;color:#111!important;text-align:left!important}
+#reelsPage .reels-author-info strong{font-size:14px!important;font-weight:800!important}
+#reelsPage .reels-author-info small{margin-top:3px!important;font-size:11px!important;color:#6b7280!important}
+#reelsPage .reels-profile-link{padding:7px 12px!important;border:0!important;border-radius:8px!important;background:#edf4ff!important;color:#0866ff!important;font-size:12px!important;font-weight:700!important}
+#reelsPage .reels-caption{margin:0!important;padding:4px 14px 11px!important;font-size:14px!important;line-height:1.45!important;color:#222!important;overflow-wrap:anywhere!important}
+#reelsPage .reels-video-frame{width:100%!important;max-height:78vh!important;background:#090909!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important}
+#reelsPage .reels-video-frame video{display:block!important;width:100%!important;max-height:78vh!important;aspect-ratio:9/16!important;object-fit:contain!important;background:#090909!important}
+#reelsPage .reels-count-row{display:flex!important;justify-content:space-between!important;gap:8px!important;padding:9px 13px!important;color:#65676b!important;font-size:12px!important;border-bottom:1px solid #eceef1!important}
+#reelsPage .reels-main-actions{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:2px!important;padding:5px 4px!important;border-bottom:1px solid #eceef1!important}
+#reelsPage .reels-main-actions button{min-width:0!important;min-height:39px!important;padding:5px 2px!important;border:0!important;border-radius:7px!important;background:#fff!important;color:#343a40!important;font-size:11px!important;font-weight:700!important;white-space:nowrap!important}
+#reelsPage .reels-main-actions button.is-liked{color:#0866ff!important}
+#reelsPage .reels-comments{padding:10px 12px 13px!important}
+#reelsPage .reels-comments h3{margin:0 0 10px!important;font-size:14px!important;font-weight:800!important;color:#111!important}
+#reelsPage .reels-comment{display:flex!important;align-items:flex-start!important;gap:8px!important;margin:0 0 10px!important}
+#reelsPage .reels-comment-avatar{flex-basis:30px!important;width:30px!important;height:30px!important;font-size:12px!important;border-width:1px!important}
+#reelsPage .reels-comment-body{flex:1!important;min-width:0!important}
+#reelsPage .reels-comment-bubble{display:inline-block!important;max-width:100%!important;padding:8px 11px!important;border-radius:13px!important;background:#f0f2f5!important}
+#reelsPage .reels-comment-bubble strong{font-size:12px!important;color:#111!important}
+#reelsPage .reels-comment-bubble p{margin:3px 0 0!important;font-size:13px!important;line-height:1.35!important;overflow-wrap:anywhere!important}
+#reelsPage .reels-comment-tools{display:flex!important;align-items:center!important;gap:13px!important;padding:3px 8px!important}
+#reelsPage .reels-comment-tools small{font-size:10px!important;color:#777!important}
+#reelsPage .reels-comment-tools button{padding:2px!important;border:0!important;background:transparent!important;color:#65676b!important;font-size:11px!important;font-weight:700!important}
+#reelsPage .reels-comment-tools button.is-liked{color:#0866ff!important}
+#reelsPage .reels-replies{margin:5px 0 5px 8px!important;padding-left:9px!important;border-left:2px solid #e2e8f0!important}
+#reelsPage .reels-reply{margin:6px 0!important;padding:7px 9px!important;border-radius:10px!important;background:#f8f9fb!important}
+#reelsPage .reels-reply strong{font-size:11px!important}
+#reelsPage .reels-reply p{margin:2px 0!important;font-size:12px!important;overflow-wrap:anywhere!important}
+#reelsPage .reels-reply small{font-size:10px!important;color:#777!important}
+#reelsPage .reels-comment-form,#reelsPage .reels-reply-form{display:flex!important;gap:7px!important;margin-top:9px!important}
+#reelsPage .reels-comment-form input,#reelsPage .reels-reply-form input{flex:1!important;min-width:0!important;height:39px!important;padding:0 12px!important;border:1px solid #e1e5eb!important;border-radius:20px!important;background:#f8f9fb!important;font-size:12px!important}
+#reelsPage .reels-comment-form button,#reelsPage .reels-reply-form button{padding:0 13px!important;border:0!important;border-radius:20px!important;background:#0866ff!important;color:#fff!important;font-size:12px!important;font-weight:700!important}
+#reelsPage .reels-no-comments{font-size:12px!important;color:#777!important}
+#reelsPage .reels-schema-note{margin:0!important;padding:8px 12px!important;background:#fff7e6!important;color:#8a5b00!important;font-size:11px!important}
+@media(min-width:681px){#reelsPage .reels-feed{padding:12px!important}#reelsPage .reels-video-card{border:1px solid #e5e7eb!important;border-radius:13px!important}}
+@media(max-width:390px){#reelsPage .reels-main-actions button{font-size:10px!important}#reelsPage .reels-video-frame video{max-height:72vh!important}}
+</style>
+
+</head>
+<body>
+<header>
+<div class="logo"><img src="./assets/image-bawes-1.png" alt="Logo officiel BAWES SOCIAL"><span>BAWES SOCIAL</span></div>
+<nav class="nav">
+<span class="muted-note">Accès à BAWES SOCIAL</span>
+<button class="secondary" id="logoutButton">Déconnexion</button>
+</nav>
+</header>
+
+<main>
+<div id="status">Chargement de BAWES SOCIAL...</div>
+
+<section id="login" class="panel hidden">
+<h1>Bienvenue sur BAWES SOCIAL</h1>
+<p>Crée ton compte ou connecte-toi directement.</p>
+<div class="panel">
+<h2>Créer votre compte</h2>
+<p>Rejoignez notre communauté !</p>
+<form id="socialSignupForm">
+<label>Nom</label>
+<input id="signupLastName" placeholder="Votre nom" autocomplete="family-name" required>
+
+<label>Post-nom</label>
+<input id="signupPostName" placeholder="Votre post-nom" required>
+
+<label>Prénom</label>
+<input id="signupFirstName" placeholder="Votre prénom" autocomplete="given-name" required>
+
+<label>Date de naissance</label>
+<div style="display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:8px">
+<input id="signupBirthDay" type="number" min="1" max="31" placeholder="Jour" required>
+<select id="signupBirthMonth" required>
+<option value="">Mois</option>
+<option value="01">Janvier</option><option value="02">Février</option>
+<option value="03">Mars</option><option value="04">Avril</option>
+<option value="05">Mai</option><option value="06">Juin</option>
+<option value="07">Juillet</option><option value="08">Août</option>
+<option value="09">Septembre</option><option value="10">Octobre</option>
+<option value="11">Novembre</option><option value="12">Décembre</option>
+</select>
+<input id="signupBirthYear" type="number" min="1900" max="2026" placeholder="Année" required>
+</div>
+
+<label>Téléphone ou adresse e-mail</label>
+<input id="signupContact" type="text" placeholder="+243... ou exemple@email.com" autocomplete="username" required>
+
+<label>Mot de passe</label>
+<input id="signupPassword" type="password" minlength="8" placeholder="Créer un mot de passe" autocomplete="new-password" required>
+
+<label>Confirmer le mot de passe</label>
+<input id="signupPasswordConfirm" type="password" minlength="8" placeholder="Confirmer le mot de passe" autocomplete="new-password" required>
+
+<p style="color:var(--gold)">Votre date de naissance restera privée par défaut.</p>
+<button type="submit">S'INSCRIRE</button>
+</form>
+</div>
+<div class="panel">
+<h2>Vérification OTP</h2>
+<form id="socialOtpForm">
+<label>Code reçu par email ou SMS</label>
+<input id="socialOtpCode" inputmode="numeric" autocomplete="one-time-code" required>
+<button type="submit">Vérifier mon compte</button>
+</form>
+</div>
+<div class="panel">
+<h2>Déjà membre ? Connexion</h2>
+<form id="socialLoginForm">
+<label>Email ou téléphone international</label><input id="socialLoginContact" required>
+<label>Mot de passe</label><input id="socialLoginPassword" type="password" required>
+<button type="submit">Se connecter</button>
+</form>
+</div>
+</section>
+
+<section id="locked" class="panel hidden">
+<h1>Accès non activé</h1>
+<p>L'accès à BAWES SOCIAL n'est pas activé pour ce compte.</p>
+<span class="muted-note">Accès à BAWES SOCIAL</span>
+</section>
+
+<section id="workspace" class="hidden">
+
+<!-- ACCUEIL BAWES SOCIAL V1 : interface ajoutée, modules existants conservés -->
+<section id="homeV1" class="home-v1">
+<div id="bawesV3Header">
+  <div class="b3-brand">
+    <img src="./assets/image-bawes-2.png" alt="BAWES SOCIAL" onerror="this.style.display='none'">
+    <strong>BAWES SOCIAL</strong>
+  </div>
+  <div class="b3-search">⌕ &nbsp; Rechercher sur BAWES SOCIAL</div>
+  <div class="b3-header-actions">
+    <a href="#homeV1" aria-label="Accueil">⌂</a>
+    <a href="#membersPanel" aria-label="Amis">♧</a>
+    <a href="#feed" aria-label="Publications">▤</a>
+  </div>
+</div>
+
+<div id="bawesV3Stories">
+  <div class="b3-story b3-create">
+    <div class="b3-story-picture">＋</div>
+    <strong>Créer une story</strong>
+  </div>
+  <div class="b3-story"><div class="b3-story-picture">B</div><strong>BAWES SOCIAL</strong></div>
+  <div class="b3-story"><div class="b3-story-picture">A</div><strong>Actualités</strong></div>
+  <div class="b3-story"><div class="b3-story-picture">C</div><strong>Communauté</strong></div>
+  <div class="b3-story"><div class="b3-story-picture">W</div><strong>BAWES SOCIAL</strong></div>
+</div>
+
+<aside id="bawesV3Left">
+  <div class="b3-side-title">Menu</div>
+  <a href="#homeV1">⌂ &nbsp; Accueil</a>
+  <a href="#membersPanel">♧ &nbsp; Amis</a>
+  <a href="#feed">▤ &nbsp; Publications</a>
+  <a href="#socialBottomNav">▣ &nbsp; Navigation</a>
+  <div class="b3-side-note">Connectez • Partagez • Échangez — Sans Limite</div>
+</aside>
+
+<aside id="bawesV3Right">
+  <div class="b3-side-title">Votre communauté</div>
+  <div class="b3-right-card">♧ &nbsp; Retrouvez les membres de BAWES SOCIAL.</div>
+  <div class="b3-right-card">✦ &nbsp; Partagez vos idées et vos actualités.</div>
+  <div class="b3-right-card">◎ &nbsp; Découvrez les publications de la communauté.</div>
+</aside>
+
+  <div class="home-welcome">
+    <div class="home-brand-mark">B</div>
+    <div>
+      <div class="home-eyebrow">CONNECTEZ • PARTAGEZ • ÉCHANGEZ</div>
+      <h1>Bienvenue sur BAWES SOCIAL</h1>
+      <p>Ta communauté, tes échanges et tes actualités au même endroit.</p>
+    </div>
+  </div>
+  <div class="home-composer panel">
+    <div class="composer-avatar">B</div>
+    <button type="button" class="composer-prompt" id="quickComposeButton">À quoi pensez-vous ? Partagez avec la communauté...</button>
+    <div class="composer-actions">
+      <button type="button" class="secondary" id="quickPhotoButton">📷 Photo</button>
+      <button type="button" class="secondary" id="quickVideoButton">🎬 Vidéo</button>
+      <button type="button" id="quickPublishButton">Publier</button>
+    </div>
+  </div>
+  <section class="home-stories panel" aria-label="Stories BAWES SOCIAL">
+    <div class="home-section-heading">
+      <div><h2>Stories</h2><p>Les moments partagés par la communauté</p></div>
+      <span class="coming-label">Espace Stories</span>
+    </div>
+    <div class="stories-strip">
+      <button type="button" class="story-tile story-add" id="storyAddButton">
+        <span class="story-plus">＋</span><strong>Ajouter une story</strong><small>Partager un moment</small>
+      </button>
+      <div class="story-tile story-placeholder"><span class="story-ring">B</span><strong>Communauté</strong><small>Stories bientôt disponibles</small></div>
+      <div class="story-tile story-placeholder"><span class="story-ring">★</span><strong>BAWES</strong><small>Restez connectés</small></div>
+    </div>
+    <p class="stories-note">La publication et la consultation des Stories nécessitent encore leur module dédié. Cette zone est une présentation, pas une fonction active.</p>
+  </section>
+  <div class="home-feed-heading">
+    <div><h2>Fil d’actualité</h2><p>Découvre les dernières publications.</p></div>
+    <button type="button" class="secondary" id="homeRefreshButton">Actualiser</button>
+  </div>
+</section>
+
+
+<div class="panel profile-card" id="myProfilePanel">
+<div class="cover-edit-wrap">
+<button type="button" id="coverPhotoOpen" class="cover profile-photo-click" aria-label="Agrandir la photo de couverture"></button>
+<button type="button" id="coverCameraButton" class="cover-camera-button" aria-label="Changer la couverture" title="Changer la couverture">📷</button>
+<div id="coverEditMenu" class="photo-edit-menu hidden">
+<label for="coverVisibility">Visibilité de la couverture</label>
+<select id="coverVisibility"><option value="private" selected>Privé</option><option value="friends">Amis</option><option value="public">Public</option></select>
+<button type="button" id="chooseCoverButton">Choisir une couverture</button>
+</div>
+</div>
+<div class="avatar-wrap">
+<button type="button" id="avatarPhotoOpen" class="profile-photo-click" aria-label="Agrandir la photo de profil">
+<img id="avatarPreview" class="avatar" alt="Photo de profil">
+</button>
+<button type="button" id="avatarCameraButton" class="camera-button" aria-label="Changer la photo de profil" title="Changer la photo de profil">📷</button>
+<div id="avatarEditMenu" class="photo-edit-menu hidden">
+<label for="avatarVisibility">Visibilité de la photo de profil</label>
+<select id="avatarVisibility"><option value="private" selected>Privé</option><option value="friends">Amis</option><option value="public">Public</option></select>
+<button type="button" id="chooseAvatarButton">Choisir une photo</button>
+</div>
+</div>
+<h2 id="profileName" class="profile-name">Membre BAWES</h2>
+<div id="profileUsername" class="username"></div>
+<p id="profileBio">Bienvenue dans ton espace social.</p>
+<div id="profileStats" class="profile-stats">
+<div><strong id="profileFollowersCount">0</strong><span>Abonnés</span></div>
+<div><strong id="profileFollowingCount">0</strong><span>Abonnements</span></div>
+</div>
+</div>
+
+<div class="panel">
+<h2>Modifier mon profil</h2>
+<form id="profileForm">
+<label for="displayName">Nom affiché</label>
+<input id="displayName" maxlength="100" required>
+<label for="username">Nom d'utilisateur</label>
+<input id="username" maxlength="30" pattern="[A-Za-z0-9_]{3,30}" placeholder="Exemple : bawes_etana">
+<label for="bio">Biographie</label>
+<textarea id="bio" maxlength="500"></textarea>
+<input id="avatarUrl" type="hidden">
+<input id="coverUrl" type="hidden">
+<input id="avatarFile" class="hidden-photo-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
+<input id="coverFile" class="hidden-photo-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
+<button id="saveButton" type="submit">Enregistrer mon profil</button>
+</form>
+</div>
+
+<div class="panel">
+<h2>Historique des photos</h2>
+<p>Chaque photo conserve sa propre visibilité. Les anciennes photos ne sont pas supprimées automatiquement.</p>
+<div class="profile-history">
+<h3>Anciennes photos de profil</h3>
+<div id="profileAvatarHistory" class="profile-history-grid"><p class="profile-history-empty">Aucune photo chargée.</p></div>
+</div>
+<div class="profile-history">
+<h3>Anciennes couvertures</h3>
+<div id="profileCoverHistory" class="profile-history-grid"><p class="profile-history-empty">Aucune couverture chargée.</p></div>
+</div>
+</div>
+<div class="panel" id="membersPanel">
+<h2>Membres et abonnements</h2>
+<label for="memberSearch">Rechercher un membre</label>
+<input id="memberSearch" type="search" maxlength="100" placeholder="Nom affiché ou nom d'utilisateur...">
+<button id="searchMembersButton" type="button">Rechercher</button>
+<div id="memberSearchResults" aria-live="polite">
+<p>Recherche des membres de BAWES SOCIAL.</p>
+</div>
+<hr>
+<h3>Demandes d'abonnement reçues</h3>
+<button id="refreshFollowRequestsButton" class="secondary" type="button">Actualiser les demandes</button>
+<div id="followRequests" aria-live="polite">
+<p>Aucune demande chargée.</p>
+</div>
+<h3>Mes abonnements</h3>
+<div id="myFollows" aria-live="polite">
+<p>Chargement des abonnements...</p>
+</div>
+</div>
+
+
+<div id="externalProfilePanel" class="panel hidden">
+  <button type="button" id="externalProfileBack" class="secondary">← Retour aux membres</button>
+  <div class="profile-card">
+    <button type="button" id="externalCoverPhotoOpen" class="cover profile-photo-click" aria-label="Agrandir la couverture du membre"></button>
+    <button type="button" id="externalAvatarPhotoOpen" class="profile-photo-click" aria-label="Agrandir la photo de profil du membre">
+      <img id="externalProfileAvatar" class="avatar" alt="Photo de profil du membre">
+    </button>
+    <h2 id="externalProfileName" class="profile-name">Membre BAWES</h2>
+    <div id="externalProfileUsername" class="username"></div>
+    <p id="externalProfileBio">Chargement du profil...</p>
+  </div>
+  <div class="profile-history">
+    <h3>Anciennes photos de profil</h3>
+    <div id="externalAvatarHistory" class="profile-history-grid"></div>
+  </div>
+  <div class="profile-history">
+    <h3>Anciennes couvertures</h3>
+    <div id="externalCoverHistory" class="profile-history-grid"></div>
+  </div>
+</div>
+
+<div class="panel" id="postPanel">
+<h2>Créer une publication</h2>
+<form id="postForm">
+<label for="postContent">Que veux-tu partager ?</label>
+<textarea id="postContent" maxlength="5000" placeholder="Ajoute une description ou des hashtags (facultatif)…"></textarea>
+<label for="postMedia">Lien d'un média (facultatif)</label>
+<input id="postMedia" type="url" placeholder="https://...">
+
+<div class="media-upload-panel">
+<h3>Ajouter des photos, vidéos ou musiques</h3>
+<label for="postFiles">Choisir depuis la galerie ou les fichiers</label>
+<input id="postFiles" type="file" accept="image/*,video/*,audio/*" multiple>
+<label for="postCamera">Prendre une photo ou filmer</label>
+<input id="postCamera" type="file" accept="image/*,video/*" capture="environment">
+<label for="postOutputFormat">Format souhaité pour le fichier final</label>
+<select id="postOutputFormat">
+<option value="original">Conserver le format original</option>
+<option value="image/jpeg">Photo JPG</option>
+<option value="image/png">Photo PNG</option>
+<option value="image/webp">Photo WebP</option>
+<option value="video/mp4">Vidéo MP4</option>
+<option value="video/webm">Vidéo WebM</option>
+<option value="audio/mpeg">Musique MP3</option>
+<option value="audio/mp4">Musique M4A</option>
+<option value="audio/wav">Musique WAV</option>
+<option value="audio/flac">Musique FLAC</option>
+</select>
+<p class="media-hint">Les vidéos MP4, WebM, MOV, MKV, AVI et 3GP sont acceptées jusqu’à 50 Mo chacune. Les images et musiques ne sont pas encore téléversables depuis ce formulaire. La conversion automatique n’est pas activée.</p>
+<div id="postMediaPreview" class="media-preview" aria-live="polite">
+<p>Aucun fichier sélectionné.</p>
+</div>
+</div>
+<label for="postVisibility">Qui peut voir cette publication ?</label>
+<select id="postVisibility">
+<option value="public">Tout le monde (public)</option>
+<option value="followers">Mes abonnés</option>
+<option value="private">Moi uniquement</option>
+</select>
+<button id="publishButton" type="submit">Publier</button>
+</form>
+</div>
+
+<div class="panel" id="feedPanel">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+<h2 style="margin:0">Fil d'actualité</h2>
+<button id="refreshButton" class="secondary">Actualiser</button>
+</div>
+<p>Découvre les publications de la communauté BAWES.</p>
+<div id="feed"><div class="feed-empty">Chargement des publications...</div></div>
+</div>
+
+</section>
+
+<div id="profilePhotoViewer" class="photo-viewer" role="dialog" aria-modal="true" aria-label="Visionneuse photo">
+ <div class="photo-viewer-content">
+  <div class="photo-viewer-top">
+   <strong id="photoViewerTitle">Photo BAWES SOCIAL</strong>
+   <button type="button" id="photoViewerClose" class="photo-viewer-close">Fermer ✕</button>
+  </div>
+  <div class="photo-viewer-image-wrap">
+   <img id="photoViewerImage" class="photo-viewer-image" alt="Photo agrandie">
+  </div>
+  <div class="photo-zoom-label">Utilise les boutons pour agrandir ou réduire la photo.</div>
+  <div class="photo-viewer-actions">
+   <button type="button" id="photoZoomOut" class="secondary">− Zoom</button>
+   <button type="button" id="photoZoomIn" class="secondary">+ Zoom</button>
+   <button type="button" id="photoZoomReset" class="secondary">Réinitialiser</button>
+   <button type="button" id="photoDownload">Télécharger</button>
+   <button type="button" id="photoShare">Partager</button>
+   <button type="button" id="photoDelete" class="secondary" hidden>Supprimer la photo</button>
+  </div>
+ </div>
+</div>
+
+</main>
+
+<footer>BAWES SOCIAL · BAWES SOCIAL · Tous droits réservés</footer>
+
+<script>
+const SUPABASE_URL="https://xmkrwjppjonasaqnhakd.supabase.co";
+const SUPABASE_KEY="sb_publishable_Z98oz2LWwsC2j5fG1rU4Qw_oNbEPRqH";
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+
+const selectedPostFiles=[];
+let postFileCounter=0;
+
+function renderPostMediaPreview(){
+ const preview=$("postMediaPreview");
+ preview.replaceChildren();
+
+ if(!selectedPostFiles.length){
+  const empty=document.createElement("p");
+  empty.textContent="Aucun fichier sélectionné.";
+  preview.appendChild(empty);
+  return;
+ }
+
+ selectedPostFiles.forEach(item=>{
+  const card=document.createElement("div");
+  card.className="media-preview-item";
+
+  let media;
+  if(item.file.type.startsWith("image/")){
+   media=document.createElement("img");
+   media.alt=item.file.name;
+   media.src=item.url;
+  }else if(item.file.type.startsWith("video/")){
+   media=document.createElement("video");
+   media.src=item.url;
+   media.controls=true;
+   media.preload="metadata";
+  }else if(item.file.type.startsWith("audio/")){
+   media=document.createElement("audio");
+   media.src=item.url;
+   media.controls=true;
+   media.preload="metadata";
+  }
+
+  if(media)card.appendChild(media);
+
+  const info=document.createElement("small");
+  info.textContent=item.file.name+" · "+(item.file.size/1048576).toFixed(2)+" Mo";
+  card.appendChild(info);
+
+  const remove=document.createElement("button");
+  remove.type="button";
+  remove.className="danger";
+  remove.textContent="Retirer";
+  remove.addEventListener("click",()=>{
+   URL.revokeObjectURL(item.url);
+   const index=selectedPostFiles.findIndex(x=>x.id===item.id);
+   if(index!==-1)selectedPostFiles.splice(index,1);
+   renderPostMediaPreview();
+  });
+  card.appendChild(remove);
+  preview.appendChild(card);
+ });
+}
+
+function addPostMediaFiles(fileList){
+ for(const file of fileList){
+  const isVideo=file.type.startsWith("video/");
+  if(!isVideo){status("Pour cette première activation, seuls les fichiers vidéo sont téléversables. Les images pourront être ajoutées dans une prochaine étape.");continue;}
+  if(file.size>50*1024*1024){status("Fichier trop volumineux : limite actuelle 50 Mo par fichier.");continue;}
+  const duplicate=selectedPostFiles.some(x=>x.file.name===file.name&&x.file.size===file.size&&x.file.lastModified===file.lastModified);
+  if(duplicate)continue;
+  const item={id:++postFileCounter,file,url:URL.createObjectURL(file),durationSeconds:null,metadataPromise:null};
+  selectedPostFiles.push(item);
+  if(isVideo){
+   item.metadataPromise=new Promise(resolve=>{
+    const probe=document.createElement("video");probe.preload="metadata";probe.src=item.url;
+    probe.onloadedmetadata=()=>{item.durationSeconds=Number.isFinite(probe.duration)?probe.duration:null;resolve(item.durationSeconds);probe.removeAttribute("src");probe.load();};
+    probe.onerror=()=>{resolve(null);status("Impossible de lire les informations de la vidéo : "+file.name);};
+   });
+  }
+ }
+ renderPostMediaPreview();
+}
+
+$("postFiles").addEventListener("change",event=>{
+ addPostMediaFiles(event.target.files);
+ event.target.value="";
+});
+
+$("postCamera").addEventListener("change",event=>{
+ addPostMediaFiles(event.target.files);
+ event.target.value="";
+});
+
+$("postOutputFormat").addEventListener("change",()=>{
+ const choice=$("postOutputFormat");
+ const hint=document.querySelector(".media-hint");
+ if(hint){
+  hint.textContent="Format choisi : "+choice.options[choice.selectedIndex].text+
+   ". Attention : la conversion automatique n’est pas encore disponible. Le fichier original sera envoyé tel quel.";
+ }
+});
+
+
+let currentUserId=null;
+let currentProfile=null;
+let pendingProfileMedia={avatar:false,cover:false};
+let feedBusy=false;
+let feedLoadGeneration=0;
+let profileLoadingPromise=null;
+let profileLoadingUserId=null;
+let profileLoadGeneration=0;
+
+function status(message){
+$("status").textContent=message;
+$("status").classList.remove("hidden");
+}
+function hideAll(){
+["login","locked","workspace"].forEach(id=>$(id).classList.add("hidden"));
+}
+function escapeHTML(value){
+return String(value??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+}
+function safeUrl(value){
+try{
+const url=new URL(value);
+return url.protocol==="https:"?url.href:"";
+}catch(e){return "";}
+}
+function dateText(value){
+const date=new Date(value);
+return Number.isNaN(date.getTime())?"":date.toLocaleString("fr-FR");
+}
+function renderProfile(profile){
+currentProfile=profile;
+$("profileName").textContent=profile.display_name||"Membre BAWES";
+$("profileUsername").textContent=profile.username?"@"+profile.username:"";
+$("profileBio").textContent=profile.bio||"Bienvenue dans ton espace social.";
+const avatar=safeUrl(profile.avatar_url);
+$("avatarPreview").src=avatar;
+$("avatarPreview").style.visibility=avatar?"visible":"hidden";
+const cover=safeUrl(profile.cover_url);
+$("coverPhotoOpen").style.backgroundImage=cover?"url("+JSON.stringify(cover)+")":"none";
+}
+async function loadProfileMedia(userId){
+ const empty="<p class=\"profile-history-empty\">Aucune ancienne photo.</p>";
+ $("profileAvatarHistory").innerHTML=empty;
+ $("profileCoverHistory").innerHTML=empty;
+ const result=await client.from("social_profile_media")
+  .select("id,owner_id,media_type,storage_bucket,storage_path,visibility,is_current,created_at")
+  .eq("owner_id",userId)
+  .order("created_at",{ascending:false});
+ if(result.error)throw result.error;
+ const current={avatar:null,cover:null};
+ const currentItems={avatar:null,cover:null};
+ const galleries={avatar:[],cover:[]};
+ const labels={public:"Public",friends:"Amis",private:"Privé"};
+ for(const item of result.data||[]){
+  const storage=client.storage.from(item.storage_bucket);
+  const signed=await storage.createSignedUrl(item.storage_path,3600);
+  if(signed.error||!signed.data?.signedUrl)continue;
+  const url=signed.data.signedUrl;
+  if(item.is_current && Object.prototype.hasOwnProperty.call(current,item.media_type)){
+   current[item.media_type]=url;
+   currentItems[item.media_type]={id:item.id,owner_id:item.owner_id,storage_bucket:item.storage_bucket,storage_path:item.storage_path,visibility:item.visibility,is_current:true};
+  }else if(Object.prototype.hasOwnProperty.call(galleries,item.media_type)){
+   const title=item.media_type==="avatar"?"Photo de profil":"Couverture";
+   galleries[item.media_type].push(
+    `<div class="profile-history-item"><button type="button" class="photo-thumb-button" data-photo-url="${escapeHTML(url)}" data-photo-title="${title}" data-photo-id="${escapeHTML(item.id)}" data-owner-id="${escapeHTML(item.owner_id)}" data-storage-bucket="${escapeHTML(item.storage_bucket)}" data-storage-path="${escapeHTML(item.storage_path)}" data-is-current="${item.is_current}" aria-label="Agrandir : ${title}"><img src="${escapeHTML(url)}" alt="${title}" loading="lazy"></button><p>${labels[item.visibility]||"Privé"}</p><p>${escapeHTML(dateText(item.created_at))}</p></div>`
+   );
+  }
+ }
+ $("profileAvatarHistory").innerHTML=galleries.avatar.join("")||empty;
+ $("profileCoverHistory").innerHTML=galleries.cover.join("")||empty;
+ return {avatar:current.avatar,cover:current.cover,items:currentItems};
+}
+
+// Visionneuse des anciennes photos de profil et de couverture
+let profilePhotoZoom=1;
+let profilePhotoCurrentUrl=null;
+let profilePhotoCurrentMedia=null;
+
+function closeProfilePhotoViewer(){
+ const modal=$("profilePhotoViewer");
+ modal.classList.remove("open");
+ $("photoViewerImage").src="";
+ profilePhotoCurrentUrl=null;
+ profilePhotoCurrentMedia=null;
+ $("photoDelete").hidden=true;
+ profilePhotoZoom=1;
+ $("photoViewerImage").style.transform="scale(1)";
+}
+
+function openProfilePhotoViewer(url,title,media=null){
+ if(!url)return;
+ profilePhotoCurrentUrl=url;
+ profilePhotoCurrentMedia=media;
+ profilePhotoZoom=1;
+ $("photoViewerTitle").textContent=title||"Photo BAWES SOCIAL";
+ $("photoViewerImage").src=url;
+ $("photoViewerImage").style.transform="scale(1)";
+ const canDelete=!!media &&
+  media.owner_id===currentUserId &&
+  media.is_current===false;
+ $("photoDelete").hidden=!canDelete;
+ $("profilePhotoViewer").classList.add("open");
+}
+
+function updateProfilePhotoZoom(value){
+ profilePhotoZoom=Math.max(1,Math.min(4,value));
+ $("photoViewerImage").style.transform="scale("+profilePhotoZoom+")";
+}
+
+["profileAvatarHistory","profileCoverHistory"].forEach(id=>{
+ $(id).addEventListener("click",event=>{
+  const button=event.target.closest(".photo-thumb-button");
+  if(!button)return;
+  openProfilePhotoViewer(button.dataset.photoUrl,button.dataset.photoTitle,{
+ id:button.dataset.photoId,
+ owner_id:button.dataset.ownerId,
+ storage_bucket:button.dataset.storageBucket,
+ storage_path:button.dataset.storagePath,
+ is_current:button.dataset.isCurrent==="true"
+});
+ });
+});
+
+$("photoViewerClose").addEventListener("click",closeProfilePhotoViewer);
+$("profilePhotoViewer").addEventListener("click",event=>{
+ if(event.target.id==="profilePhotoViewer")closeProfilePhotoViewer();
+});
+document.addEventListener("keydown",event=>{
+ if(event.key==="Escape")closeProfilePhotoViewer();
+});
+
+$("photoZoomIn").addEventListener("click",()=>updateProfilePhotoZoom(profilePhotoZoom+.25));
+$("photoZoomOut").addEventListener("click",()=>updateProfilePhotoZoom(profilePhotoZoom-.25));
+$("photoZoomReset").addEventListener("click",()=>updateProfilePhotoZoom(1));
+
+$("photoDownload").addEventListener("click",async()=>{
+ if(!profilePhotoCurrentUrl)return;
+ const button=$("photoDownload");
+ button.disabled=true;
+ try{
+  const response=await fetch(profilePhotoCurrentUrl);
+  if(!response.ok)throw new Error("Téléchargement indisponible.");
+  const blob=await response.blob();
+  const objectUrl=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+  link.href=objectUrl;
+  link.download="BAWES-SOCIAL-photo";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);
+  status("Téléchargement de la photo lancé.");
+ }catch(error){
+  status("Téléchargement impossible : "+error.message);
+ }finally{
+  button.disabled=false;
+ }
+});
+
+$("photoShare").addEventListener("click",async()=>{
+ if(!profilePhotoCurrentUrl)return;
+ try{
+  if(navigator.share){
+   await navigator.share({title:"Photo BAWES SOCIAL",url:profilePhotoCurrentUrl});
+  }else if(navigator.clipboard){
+   await navigator.clipboard.writeText(profilePhotoCurrentUrl);
+   status("Lien temporaire de la photo copié.");
+  }else{
+   status("Le partage n'est pas disponible sur ce navigateur.");
+  }
+ }catch(error){
+  if(error.name!=="AbortError")status("Partage impossible : "+error.message);
+ }
+});
+
+$("photoDelete").addEventListener("click",async()=>{
+ const media=profilePhotoCurrentMedia;
+ if(!media || media.owner_id!==currentUserId || media.is_current!==false){
+  status("Suppression non autorisée pour cette photo.");
+  return;
+ }
+ if(!confirm("Veux-tu vraiment supprimer définitivement cette ancienne photo ? Cette action est irréversible."))return;
+
+ const button=$("photoDelete");
+ button.disabled=true;
+ try{
+  const storage=client.storage.from(media.storage_bucket);
+  const removal=await storage.remove([media.storage_path]);
+  if(removal.error)throw removal.error;
+
+  const deletion=await client.rpc("social_delete_profile_media",{
+   p_media_id:media.id
+  });
+  if(deletion.error)throw deletion.error;
+
+  closeProfilePhotoViewer();
+  await loadProfileMedia(currentUserId);
+  status("Ancienne photo supprimée avec succès.");
+ }catch(error){
+  status("Suppression non terminée : "+error.message);
+ }finally{
+  button.disabled=false;
+ }
+});
+
+function showLocked(){
+hideAll();
+$("locked").classList.remove("hidden");
+}
+async function loadProfileInternal(user){
+    if(!user)return;
+
+    const generation=profileLoadGeneration;
+    const isCurrent=()=>generation===profileLoadGeneration&&currentUserId===user.id;
+
+    if(currentUserId===user.id&&!$("workspace").classList.contains("hidden"))return;
+
+    hideAll();
+    status("Vérification de ton compte et de tes autorisations...");
+
+    const access=await client.from("user_service_access")
+        .select("social_enabled")
+        .eq("user_id",user.id)
+        .maybeSingle();
+
+    if(!isCurrent())return;
+    if(access.error){
+        status("Erreur de vérification : "+access.error.message);
+        return;
+    }
+    if(!access.data||access.data.social_enabled!==true){
+        status("Accès BAWES SOCIAL non activé.");
+        showLocked();
+        return;
+    }
+
+    const account=await client.from("profiles")
+        .select("full_name")
+        .eq("id",user.id)
+        .maybeSingle();
+
+    if(!isCurrent())return;
+    if(account.error){
+        status("Erreur de lecture du compte : "+account.error.message);
+        return;
+    }
+
+    let result=await client.from("social_profiles")
+        .select("user_id,username,display_name,bio,avatar_url,cover_url")
+        .eq("user_id",user.id)
+        .maybeSingle();
+
+    if(!isCurrent())return;
+    if(result.error){
+        status("Erreur de lecture du profil : "+result.error.message);
+        return;
+    }
+
+    let profile=result.data;
+    if(!profile){
+        const name=account.data?.full_name||user.user_metadata?.full_name||"Membre BAWES";
+        const inserted=await client.from("social_profiles")
+            .insert({user_id:user.id,display_name:name})
+            .select("user_id,username,display_name,bio,avatar_url,cover_url")
+            .single();
+
+        if(!isCurrent())return;
+        if(inserted.error){
+            status("Impossible de créer le profil : "+inserted.error.message);
+            return;
+        }
+        profile=inserted.data;
+    }
+
+    if(!isCurrent())return;
+
+    $("displayName").value=profile.display_name||"";
+    $("username").value=profile.username||"";
+    $("bio").value=profile.bio||"";
+    $("avatarUrl").value=profile.avatar_url||"";
+    $("coverUrl").value=profile.cover_url||"";
+    renderProfile(profile);
+
+    $("status").classList.add("hidden");
+    $("workspace").classList.remove("hidden");
+
+    try{
+        const media=await loadProfileMedia(user.id);
+        if(!isCurrent())return;
+        if(media.avatar){
+            $("avatarPreview").src=media.avatar;
+            $("avatarPreview").style.visibility="visible";
+        }
+        if(media.cover){
+            $("coverPreview").style.backgroundImage="url("+JSON.stringify(media.cover)+")";
+        }
+    }catch(error){
+        console.error("Chargement de l’historique des photos :",error);
+        if(!isCurrent())return;
+        status("Profil chargé, mais historique des photos indisponible : "+error.message);
+    }
+
+    await loadFeed();
+    if(!isCurrent())return;
+
+    await loadFollowData();
+    if(!isCurrent())return;
+}
+async function loadProfile(user){
+    if(!user)return;
+
+    if(currentUserId===user.id&&!$("workspace").classList.contains("hidden"))return;
+
+    if(profileLoadingPromise&&profileLoadingUserId===user.id){
+        return profileLoadingPromise;
+    }
+
+    if(profileLoadingPromise){
+        profileLoadGeneration++;
+        profileLoadingPromise=null;
+        profileLoadingUserId=null;
+    }
+
+    currentUserId=user.id;
+    const requestPromise=loadProfileInternal(user);
+    profileLoadingUserId=user.id;
+    profileLoadingPromise=requestPromise;
+
+    try{
+        return await requestPromise;
+    }finally{
+        if(profileLoadingPromise===requestPromise){
+            profileLoadingPromise=null;
+            profileLoadingUserId=null;
+        }
+    }
+}
+let currentOwnPhotoMedia={avatar:null,cover:null};
+let currentOwnPhotoUrls={avatar:null,cover:null};
+let externalPhotoMedia={avatar:null,cover:null};
+let externalPhotoUrls={avatar:null,cover:null};
+
+function openCurrentPhoto(kind,external=false){
+ const media=external?externalPhotoMedia[kind]:currentOwnPhotoMedia[kind];
+ const url=external?externalPhotoUrls[kind]:currentOwnPhotoUrls[kind];
+ const title=kind==="avatar"?"Photo de profil":"Photo de couverture";
+ if(url)openProfilePhotoViewer(url,title,media||null);
+ else status("Aucune photo "+(kind==="avatar"?"de profil":"de couverture")+" disponible.");
+}
+
+$("avatarPhotoOpen").addEventListener("click",()=>openCurrentPhoto("avatar"));
+$("coverPhotoOpen").addEventListener("click",()=>openCurrentPhoto("cover"));
+$("externalAvatarPhotoOpen").addEventListener("click",()=>openCurrentPhoto("avatar",true));
+$("externalCoverPhotoOpen").addEventListener("click",()=>openCurrentPhoto("cover",true));
+
+$("avatarCameraButton").addEventListener("click",()=>{
+ $("avatarEditMenu").classList.toggle("hidden");
+ $("coverEditMenu").classList.add("hidden");
+});
+$("coverCameraButton").addEventListener("click",()=>{
+ $("coverEditMenu").classList.toggle("hidden");
+ $("avatarEditMenu").classList.add("hidden");
+});
+$("chooseAvatarButton").addEventListener("click",()=>$("avatarFile").click());
+$("chooseCoverButton").addEventListener("click",()=>$("coverFile").click());
+
+async function uploadProfileImage(file,kind){
+ if(!currentUserId)throw new Error("Utilisateur non connecté.");
+ const extensions={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif","image/avif":"avif"};
+ if(!extensions[file.type])throw new Error("Format refusé. Utilise JPG, PNG, WebP, GIF ou AVIF.");
+ if(file.size>50*1024*1024)throw new Error("Image trop volumineuse : maximum 50 Mo.");
+ const visibility=$(kind==="avatar"?"avatarVisibility":"coverVisibility").value;
+ const path=currentUserId+"/profile/"+kind+"/"+Date.now()+"-"+Math.random().toString(36).slice(2)+"."+extensions[file.type];
+ const storage=client.storage.from("bawes-social-images");
+ const uploaded=await storage.upload(path,file,{contentType:file.type,upsert:false});
+ if(uploaded.error)throw uploaded.error;
+ const registered=await client.rpc("social_register_profile_media",{
+  p_media_type:kind,p_storage_path:path,p_original_filename:file.name,
+  p_mime_type:file.type,p_file_size:file.size,p_visibility:visibility
+ });
+ if(registered.error)throw registered.error;
+ const signed=await storage.createSignedUrl(path,3600);
+ if(signed.error||!signed.data?.signedUrl)throw signed.error||new Error("Lien temporaire indisponible.");
+ return signed.data.signedUrl;
+}
+let avatarPreviewObjectUrl=null;
+let coverPreviewObjectUrl=null;
+
+$("avatarFile").addEventListener("change",async event=>{
+ const file=event.target.files?.[0];
+ if(!file)return;
+ if(avatarPreviewObjectUrl)URL.revokeObjectURL(avatarPreviewObjectUrl);
+ avatarPreviewObjectUrl=URL.createObjectURL(file);
+ $("avatarPreview").src=avatarPreviewObjectUrl;
+ $("avatarPreview").style.visibility="visible";
+ try{
+  status("Aperçu affiché. Enregistrement privé en cours...");
+  status("Téléversement de la photo de profil...");
+  await uploadProfileImage(file,"avatar");
+  const media=await loadProfileMedia(currentUserId);
+  if(media.avatar){
+   $("avatarPreview").src=media.avatar;
+   $("avatarPreview").style.visibility="visible";
+  }
+  currentOwnPhotoMedia=media.items||currentOwnPhotoMedia;
+  currentOwnPhotoUrls={avatar:media.avatar,cover:media.cover};
+  pendingProfileMedia.avatar=false;
+  $("avatarEditMenu").classList.add("hidden");
+  status("Photo de profil mise à jour. Visibilité : "+$("avatarVisibility").selectedOptions[0].text+".");
+ }catch(error){
+  status("Aperçu local affiché, mais erreur de téléversement : "+error.message);
+ }
+});
+
+$("coverFile").addEventListener("change",async event=>{
+ const file=event.target.files?.[0];
+ if(!file)return;
+ if(coverPreviewObjectUrl)URL.revokeObjectURL(coverPreviewObjectUrl);
+ coverPreviewObjectUrl=URL.createObjectURL(file);
+ $("coverPhotoOpen").style.backgroundImage="url("+JSON.stringify(coverPreviewObjectUrl)+")";
+ try{
+  status("Aperçu affiché. Enregistrement privé en cours...");
+  status("Téléversement de la couverture...");
+  await uploadProfileImage(file,"cover");
+  const media=await loadProfileMedia(currentUserId);
+  if(media.cover){
+   $("coverPhotoOpen").style.backgroundImage="url("+JSON.stringify(media.cover)+")";
+  }
+  currentOwnPhotoMedia=media.items||currentOwnPhotoMedia;
+  currentOwnPhotoUrls={avatar:media.avatar,cover:media.cover};
+  pendingProfileMedia.cover=false;
+  $("coverEditMenu").classList.add("hidden");
+  status("Couverture mise à jour. Visibilité : "+$("coverVisibility").selectedOptions[0].text+".");
+ }catch(error){
+  status("Aperçu local affiché, mais erreur de téléversement : "+error.message);
+ }
+});
+
+$("profileForm").addEventListener("submit",async event=>{
+event.preventDefault();
+const button=$("saveButton");
+button.disabled=true;
+button.textContent="Enregistrement...";
+
+const {data:{user},error:authError}=await client.auth.getUser();
+if(authError||!user||user.id!==currentUserId){
+status("Session expirée. Reconnecte-toi.");
+button.disabled=false;
+button.textContent="Enregistrer mon profil";
+return;
+}
+
+const username=$("username").value.trim();
+if(username&&!/^[A-Za-z0-9_]{3,30}$/.test(username)){
+status("Le pseudo doit contenir 3 à 30 caractères : lettres, chiffres ou _.");
+button.disabled=false;
+button.textContent="Enregistrer mon profil";
+return;
+}
+
+const values={
+display_name:$("displayName").value.trim(),
+username:username||null,
+bio:$("bio").value.trim()||null,
+avatar_url:pendingProfileMedia.avatar?(currentProfile?.avatar_url||null):($("avatarUrl").value.trim()||null),
+cover_url:pendingProfileMedia.cover?(currentProfile?.cover_url||null):($("coverUrl").value.trim()||null),
+updated_at:new Date().toISOString()
+};
+
+if(!values.display_name){
+status("Le nom affiché est obligatoire.");
+button.disabled=false;
+button.textContent="Enregistrer mon profil";
+return;
+}
+
+const result=await client.from("social_profiles")
+.update(values)
+.eq("user_id",user.id)
+.select("user_id,username,display_name,bio,avatar_url,cover_url")
+.single();
+
+if(result.error){
+status("Erreur d'enregistrement : "+result.error.message);
+}else{
+renderProfile(result.data);
+try{
+ const media=await loadProfileMedia(user.id);
+ if(media.avatar){$("avatarPreview").src=media.avatar;$("avatarPreview").style.visibility="visible";}
+ if(media.cover){$("coverPhotoOpen").style.backgroundImage="url("+JSON.stringify(media.cover)+")";}
+ currentOwnPhotoMedia=media.items||{avatar:null,cover:null};
+ currentOwnPhotoUrls={avatar:media.avatar,cover:media.cover};
+ pendingProfileMedia={avatar:false,cover:false};
+}catch(mediaError){console.error("Actualisation des photos :",mediaError);}
+status("Profil BAWES SOCIAL enregistré avec succès.");
+}
+
+button.disabled=false;
+button.textContent="Enregistrer mon profil";
+});
+
+$("postForm").addEventListener("submit",async event=>{
+event.preventDefault();
+const button=$("publishButton"),content=$("postContent").value.trim(),mediaInput=$("postMedia").value.trim();
+const media=mediaInput?safeUrl(mediaInput):null;
+if(!content&&!selectedPostFiles.length&&!media){status("Ajoute un texte ou un média avant de publier.");return;}
+if(mediaInput&&!media){status("Le lien du média doit commencer par https://.");return;}
+if(selectedPostFiles.some(item=>item.file.type.startsWith("audio/"))){status("Les fichiers audio ne sont pas encore activés dans cette version. Retire-les avant de publier.");return;}
+button.disabled=true;button.textContent="Publication...";
+let createdPostId=null,uploadedPaths=[];
+try{
+ const {data:{user},error:authError}=await client.auth.getUser();
+ if(authError||!user||user.id!==currentUserId)throw new Error("Session expirée. Reconnecte-toi.");
+ const postResult=await client.from("social_posts").insert({author_id:user.id,content,media_url:media,visibility:$("postVisibility").value}).select("id").single();
+ if(postResult.error)throw postResult.error;
+ createdPostId=postResult.data.id;
+ const videos=selectedPostFiles.filter(item=>item.file.type.startsWith("video/"));
+
+ for(let index=0;index<videos.length;index++){
+  const item=videos[index],file=item.file;
+  if(item.metadataPromise)await item.metadataPromise;
+  if(!Number.isFinite(item.durationSeconds)||item.durationSeconds<=0||item.durationSeconds>39599)throw new Error("Durée vidéo invalide ou non vérifiable pour "+file.name+". La durée maximale est 10 h 59 min 59 s.");
+  const allowedMimes=["video/mp4","video/webm","video/quicktime","video/x-matroska","video/x-msvideo","video/3gpp"];
+  let mime=file.type.toLowerCase();
+  const ext=(file.name.split(".").pop()||"").toLowerCase();
+  const inferred={mp4:"video/mp4",m4v:"video/mp4",webm:"video/webm",mov:"video/quicktime",mkv:"video/x-matroska",avi:"video/x-msvideo","3gp":"video/3gpp"};
+  if(!mime&&inferred[ext])mime=inferred[ext];
+  if(!allowedMimes.includes(mime))throw new Error("Format vidéo non autorisé par le stockage : "+(mime||file.name)+". Utilise MP4, WebM, MOV, MKV, AVI ou 3GP.");
+  if(file.size<=0||file.size>52428800)throw new Error("Chaque vidéo doit peser au maximum 50 Mo.");
+  const storagePath=user.id+"/reels/"+crypto.randomUUID()+"."+(inferred[ext]?ext:(mime==="video/quicktime"?"mov":mime==="video/webm"?"webm":"mp4"));
+  const upload=await client.storage.from("bawes-social-videos").upload(storagePath,file,{contentType:mime,upsert:false});
+  if(upload.error)throw upload.error;
+  uploadedPaths.push(storagePath);
+  const mediaRow=await client.from("social_post_media").insert({post_id:createdPostId,author_id:user.id,media_type:"video",storage_bucket:"bawes-social-videos",storage_path:storagePath,original_filename:file.name,mime_type:mime,file_size:file.size,duration_seconds:item.durationSeconds,position:index}).select("id").single();
+  if(mediaRow.error)throw mediaRow.error;
+ }
+ selectedPostFiles.forEach(item=>URL.revokeObjectURL(item.url));selectedPostFiles.splice(0,selectedPostFiles.length);renderPostMediaPreview();
+ $("postContent").value="";$("postMedia").value="";
+ status(videosLengthSafe(createdPostId,uploadedPaths.length));
+ await loadFeed();
+ if(uploadedPaths.length){const reelsNav=document.querySelector('[data-page="reels"]');if(reelsNav)reelsNav.click();else status("Publication enregistrée. Ouvre BAWES RÉELS pour voir ta vidéo.");}
+}catch(error){
+ if(uploadedPaths.length){const cleanup=await client.storage.from("bawes-social-videos").remove(uploadedPaths);if(cleanup.error)console.error("Nettoyage du stockage incomplet",cleanup.error);}
+ if(createdPostId){const cleanupPost=await client.from("social_posts").delete().eq("id",createdPostId).eq("author_id",currentUserId);if(cleanupPost.error)console.error("Nettoyage de la publication incomplet",cleanupPost.error);}
+ status("Publication non terminée : "+(error.message||String(error)));
+}finally{button.disabled=false;button.textContent="Publier";}
+});
+
+function videosLengthSafe(postId,count){return count?"Publication vidéo enregistrée avec succès. Elle apparaîtra dans BAWES RÉELS.":"Publication enregistrée avec succès.";}
+
+async function loadFeed(){
+const generation=++feedLoadGeneration;
+const feedUserId=currentUserId;
+if(!feedUserId)return;
+feedBusy=true;
+$("feed").innerHTML='<div class="feed-empty">Chargement des publications...</div>';
+
+try{
+const result=await client.from("social_posts")
+.select("id,author_id,content,media_url,visibility,created_at")
+.order("created_at",{ascending:false})
+.limit(50);
+if(generation!==feedLoadGeneration||currentUserId!==feedUserId)return;
+
+if(result.error){
+$("feed").textContent="Erreur de chargement : "+result.error.message;
+return;
+}
+
+const posts=result.data||[];
+if(!posts.length){
+$("feed").innerHTML='<div class="feed-empty">Aucune publication pour le moment. Sois le premier à partager quelque chose !</div>';
+return;
+}
+
+const postIds=posts.map(p=>p.id);
+const authorIds=[...new Set(posts.map(p=>p.author_id))];
+
+const [profilesResult,likesResult,commentsResult]=await Promise.all([
+client.from("social_profiles")
+.select("user_id,display_name,username,avatar_url")
+.in("user_id",authorIds),
+client.from("social_likes")
+.select("post_id,user_id")
+.in("post_id",postIds),
+client.from("social_comments")
+.select("id,post_id,author_id,content,created_at")
+.in("post_id",postIds)
+.order("created_at",{ascending:true})
+]);
+if(generation!==feedLoadGeneration||currentUserId!==feedUserId)return;
+
+if(profilesResult.error||likesResult.error||commentsResult.error){
+const error=profilesResult.error||likesResult.error||commentsResult.error;
+$("feed").textContent="Erreur de lecture du fil : "+error.message;
+return;
+}
+
+const profiles=new Map((profilesResult.data||[]).map(p=>[p.user_id,p]));
+const likes=likesResult.data||[];
+const comments=commentsResult.data||[];
+const commentAuthors=[...new Set(comments.map(c=>c.author_id))];
+let commentProfiles=new Map();
+
+if(commentAuthors.length){
+const cp=await client.from("social_profiles")
+.select("user_id,display_name,username")
+.in("user_id",commentAuthors);
+            if(generation!==feedLoadGeneration||currentUserId!==feedUserId)return;
+if(!cp.error){
+commentProfiles=new Map((cp.data||[]).map(p=>[p.user_id,p]));
+}
+}
+
+$("feed").innerHTML=posts.map(post=>{
+const profile=profiles.get(post.author_id)||{};
+const name=profile.display_name||"Membre BAWES";
+const username=profile.username?"@"+profile.username:"";
+const avatar=safeUrl(profile.avatar_url);
+const media=safeUrl(post.media_url);
+const postLikes=likes.filter(l=>l.post_id===post.id);
+const liked=postLikes.some(l=>l.user_id===feedUserId);
+const postComments=comments.filter(c=>c.post_id===post.id);
+
+const commentsHTML=postComments.map(comment=>{
+const author=commentProfiles.get(comment.author_id)||{};
+return `<div class="comment"><strong>${escapeHTML(author.display_name||"Membre BAWES")}</strong><p>${escapeHTML(comment.content)}</p><small>${escapeHTML(dateText(comment.created_at))}</small></div>`;
+}).join("");
+
+const visibilityLabel={
+public:"Public",
+followers:"Abonnés",
+private:"Privé"
+}[post.visibility]||"Publication";
+
+return `
+<article class="post" data-post="${escapeHTML(post.id)}">
+<div class="post-head">
+<img class="post-avatar" src="${escapeHTML(avatar)}" alt="">
+<div>
+<div class="post-author">${escapeHTML(name)} <span class="username">${escapeHTML(username)}</span></div>
+<div class="post-date">${escapeHTML(dateText(post.created_at))} · ${visibilityLabel}</div>
+</div>
+</div>
+<div class="post-content">${escapeHTML(post.content)}</div>
+${media?`<img class="post-media" src="${escapeHTML(media)}" alt="Image de publication" loading="lazy">`:""}
+<div class="post-actions">
+<button class="${liked?"like-active":"secondary"}" data-action="like">${liked?"♥ Aimé":"♡ J'aime"} · ${postLikes.length}</button>
+<button class="secondary" data-action="focus-comment">Commenter · ${postComments.length}</button>
+</div>
+<div class="comment-list">${commentsHTML||'<p>Aucun commentaire pour le moment.</p>'}</div>
+<form class="comment-form">
+<input name="comment" maxlength="2000" placeholder="Écrire un commentaire..." required>
+<button type="submit">Envoyer</button>
+</form>
+</article>`;
+}).join("");
+
+$("feed").querySelectorAll(".post").forEach(card=>{
+const postId=card.dataset.post;
+card.querySelector('[data-action="like"]').addEventListener("click",()=>toggleLike(postId));
+card.querySelector('[data-action="focus-comment"]').addEventListener("click",()=>{
+card.querySelector('input[name="comment"]').focus();
+});
+card.querySelector(".comment-form").addEventListener("submit",event=>addComment(event,postId));
+});
+
+}catch(error){
+if(generation===feedLoadGeneration&&currentUserId===feedUserId)$("feed").textContent="Une erreur est survenue : "+error.message;
+}finally{
+if(generation===feedLoadGeneration)feedBusy=false;
+}
+}
+
+async function toggleLike(postId){
+const button=$("feed").querySelector(`[data-post="${postId}"] [data-action="like"]`);
+if(button)button.disabled=true;
+
+const existing=await client.from("social_likes")
+.select("id")
+.eq("post_id",postId)
+.eq("user_id",currentUserId)
+.maybeSingle();
+
+if(existing.error){
+status("Erreur de vérification du J'aime : "+existing.error.message);
+}else if(existing.data){
+const removed=await client.from("social_likes")
+.delete()
+.eq("id",existing.data.id);
+if(removed.error)status("Impossible de retirer le J'aime : "+removed.error.message);
+}else{
+const inserted=await client.from("social_likes").insert({
+post_id:postId,
+user_id:currentUserId
+});
+if(inserted.error)status("Impossible d'aimer cette publication : "+inserted.error.message);
+}
+await loadFeed();
+}
+
+async function addComment(event,postId){
+event.preventDefault();
+const form=event.currentTarget;
+const input=form.querySelector('input[name="comment"]');
+const content=input.value.trim();
+if(!content)return;
+
+const button=form.querySelector("button");
+button.disabled=true;
+button.textContent="Envoi...";
+
+const result=await client.from("social_comments").insert({
+post_id:postId,
+author_id:currentUserId,
+content
+});
+
+if(result.error){
+status("Impossible d'ajouter le commentaire : "+result.error.message);
+}else{
+input.value="";
+await loadFeed();
+}
+
+button.disabled=false;
+button.textContent="Envoyer";
+}
+
+
+let followRows = [];
+let followProfiles = {};
+
+function memberLabel(profile){
+ return escapeHTML(profile?.display_name || profile?.username || "Membre BAWES");
+}
+
+function followButton(action,id,label,disabled=false){
+ return '<button type="button" data-follow-action="'+action+'" data-user="'+escapeHTML(id)+'" '+(disabled?'disabled':'')+'>'+label+'</button>';
+}
+
+function friendCard(profile,userId,extra){
+ const name=memberLabel(profile);
+ const username=profile?.username?'@'+escapeHTML(profile.username):'';
+ const avatar=profile?.avatar_url||'';
+ const initial=(profile?.display_name||profile?.username||'B').trim().charAt(0).toUpperCase()||'B';
+ const avatarMarkup=avatar
+  ? '<button type="button" class="friend-avatar-button" data-friend-photo="'+escapeHTML(avatar)+'" data-friend-photo-title="'+name+'" aria-label="Agrandir la photo de '+name+'"><img src="'+escapeHTML(avatar)+'" alt="Photo de '+name+'" loading="lazy"></button>'
+  : '<span class="friend-avatar-fallback" aria-label="Photo non disponible">'+escapeHTML(initial)+'</span>';
+ return '<article class="friend-card">'+avatarMarkup+
+  '<div class="friend-card-main"><strong>'+name+'</strong>'+
+  (username?'<span class="friend-username">'+username+'</span>':'')+
+  (extra||'')+'</div></article>';
+}
+
+async function enrichFriendAvatars(profiles){
+ const list=(profiles||[]).filter(profile=>profile?.user_id);
+ if(!list.length)return;
+ try{
+  const ids=[...new Set(list.map(profile=>profile.user_id))];
+  const mediaResult=await client.from("social_profile_media")
+   .select("owner_id,storage_bucket,storage_path")
+   .in("owner_id",ids)
+   .eq("media_type","avatar")
+   .eq("is_current",true);
+  if(mediaResult.error)return;
+  await Promise.all((mediaResult.data||[]).map(async item=>{
+   const profile=list.find(entry=>entry.user_id===item.owner_id);
+   if(!profile)return;
+   const signed=await client.storage.from(item.storage_bucket).createSignedUrl(item.storage_path,3600);
+   if(!signed.error&&signed.data?.signedUrl)profile.avatar_url=signed.data.signedUrl;
+  }));
+ }catch(error){
+  console.warn("Chargement des photos des amis :",error);
+ }
+}
+
+async function loadFollowData(){
+const userId=currentUserId;
+const generation=profileLoadGeneration;
+const isCurrent=()=>generation===profileLoadGeneration&&currentUserId===userId;
+if(!userId)return;
+
+ $("followRequests").textContent="Chargement des demandes...";
+ $("myFollows").textContent="Chargement des abonnements...";
+
+ const [outgoing,incoming]=await Promise.all([
+  client.from("social_follows")
+   .select("follower_id,followed_id,status,created_at")
+   .eq("follower_id",userId),
+  client.from("social_follows")
+   .select("follower_id,followed_id,status,created_at")
+   .eq("followed_id",userId)
+ ]);
+if(!isCurrent())return;
+
+ if(outgoing.error || incoming.error){
+  const error=outgoing.error||incoming.error;
+  $("followRequests").textContent="Erreur : "+error.message;
+  $("myFollows").textContent="Impossible de charger les abonnements.";
+  return;
+ }
+
+ followRows=[...(outgoing.data||[]),...(incoming.data||[])];
+const followersCount=followRows.filter(row=>row.followed_id===userId&&row.status==="accepted").length;
+const followingCount=followRows.filter(row=>row.follower_id===userId&&row.status==="accepted").length;
+$("profileFollowersCount").textContent=followersCount;
+$("profileFollowingCount").textContent=followingCount;
+ const ids=[...new Set(followRows.map(row =>
+  row.follower_id===userId ? row.followed_id : row.follower_id
+ ))];
+
+ followProfiles={};
+ if(ids.length){
+  const profiles=await client.from("social_profiles")
+   .select("user_id,username,display_name,avatar_url")
+   .in("user_id",ids);
+                if(!isCurrent())return;
+  if(profiles.error){
+   status("Erreur de lecture des profils liés : "+profiles.error.message);
+  }else{
+   for(const profile of profiles.data||[]){
+    followProfiles[profile.user_id]=profile;
+   }
+   await enrichFriendAvatars(Object.values(followProfiles));
+   if(!isCurrent())return;
+  }
+ }
+
+ const requests=followRows.filter(row =>
+  row.followed_id===userId && row.status==="pending"
+ );
+
+ $("followRequests").innerHTML=requests.length
+  ? requests.map(row=>{
+     const profile=followProfiles[row.follower_id];
+     return friendCard(profile, row.follower_id,
+      '<p class="friend-status">Demande d’abonnement</p><div class="friend-actions">'+
+      followButton("accept",row.follower_id,"Accepter")+
+      followButton("reject",row.follower_id,"Refuser")+'</div>');
+    }).join("")
+  : '<p>Aucune demande en attente.</p>';
+
+ const following=followRows.filter(row =>
+  row.follower_id===userId &&
+  ["accepted","pending","rejected"].includes(row.status)
+ );
+
+ $("myFollows").innerHTML=following.length
+  ? following.map(row=>{
+      const profile=followProfiles[row.followed_id];
+      const pending=row.status==="pending";
+      const rejected=row.status==="rejected";
+      const label=rejected?"Demande refusée":
+        pending?"Demande en attente":"Abonnement actif";
+      const action=rejected
+        ? followButton("retry",row.followed_id,"Renvoyer la demande")
+        : followButton("unfollow",row.followed_id,
+          pending?"Annuler la demande":"Se désabonner");
+      return friendCard(profile, row.followed_id,
+       '<p class="friend-status">'+label+'</p><div class="friend-actions">'+action+
+       '<button type="button" class="secondary" data-view-profile="'+escapeHTML(row.followed_id)+'">Voir le profil</button></div>');
+    }).join("")
+  : '<p>Tu ne suis encore aucun membre.</p>';
+}
+
+async function searchMembers(){
+ const term=$("memberSearch").value.trim().replace(/[%_]/g," ");
+ if(term.length<2){
+  $("memberSearchResults").textContent="Saisis au moins deux caractères.";
+  return;
+ }
+
+ $("memberSearchResults").textContent="Recherche en cours...";
+
+ const [names,usernames]=await Promise.all([
+  client.from("social_profiles")
+   .select("user_id,username,display_name,avatar_url")
+   .ilike("display_name","%"+term+"%")
+   .neq("user_id",currentUserId).limit(20),
+  client.from("social_profiles")
+   .select("user_id,username,display_name,avatar_url")
+   .ilike("username","%"+term+"%")
+   .neq("user_id",currentUserId).limit(20)
+ ]);
+
+ if(names.error || usernames.error){
+  $("memberSearchResults").textContent=
+   "Erreur de recherche : "+(names.error||usernames.error).message;
+  return;
+ }
+
+ const members=[...(names.data||[]),...(usernames.data||[])];
+ const unique=[...new Map(members.map(member=>[member.user_id,member])).values()];
+ await enrichFriendAvatars(unique);
+
+ if(!unique.length){
+  $("memberSearchResults").textContent="Aucun membre visible trouvé.";
+  return;
+ }
+
+ $("memberSearchResults").innerHTML=unique.map(member=>{
+  const relation=followRows.find(row =>
+   (row.follower_id===currentUserId && row.followed_id===member.user_id) ||
+   (row.follower_id===member.user_id && row.followed_id===currentUserId)
+  );
+
+  let action="";
+  if(!relation){
+   action=followButton("follow",member.user_id,"Suivre");
+  }else if(relation.follower_id===currentUserId){
+   action=relation.status==="pending"
+    ? followButton("unfollow",member.user_id,"Annuler la demande")
+    : relation.status==="accepted"
+     ? followButton("unfollow",member.user_id,"Se désabonner")
+     : followButton("retry",member.user_id,"Renvoyer la demande");
+  }else{
+   action=relation.status==="accepted"
+    ? followButton("none",member.user_id,"Abonnement réciproque",true)
+    : relation.status==="pending"
+     ? followButton("none",member.user_id,"Demande reçue",true)
+     : followButton("none",member.user_id,"Non disponible",true);
+  }
+
+  return friendCard(member, member.user_id,
+   '<div class="friend-actions">'+action+
+   '<button type="button" class="secondary" data-view-profile="'+escapeHTML(member.user_id)+'">Consulter le profil</button>'+
+   '</div>');
+ }).join("");
+}
+
+
+async function loadExternalProfileMedia(userId){
+  const result = await client.from("social_profile_media")
+    .select("id,owner_id,media_type,storage_bucket,storage_path,visibility,is_current,created_at")
+    .eq("owner_id",userId)
+    .order("created_at",{ascending:false});
+
+  if(result.error) throw result.error;
+
+  const current={avatar:null,cover:null};
+  const currentItems={avatar:null,cover:null};
+  const galleries={avatar:[],cover:[]};
+  const labels={public:"Public",friends:"Amis",private:"Privé"};
+  const empty='<p class="profile-history-empty">Aucune ancienne photo visible.</p>';
+
+  for(const item of result.data||[]){
+    const storage=client.storage.from(item.storage_bucket);
+    const signed=await storage.createSignedUrl(item.storage_path,3600);
+    if(signed.error||!signed.data?.signedUrl) continue;
+
+    const url=signed.data.signedUrl;
+    if(item.is_current && Object.prototype.hasOwnProperty.call(current,item.media_type)){
+      current[item.media_type]=url;
+      currentItems[item.media_type]={id:item.id,owner_id:item.owner_id,storage_bucket:item.storage_bucket,storage_path:item.storage_path,visibility:item.visibility,is_current:true};
+    }else if(Object.prototype.hasOwnProperty.call(galleries,item.media_type)){
+      const title=item.media_type==="avatar"?"Photo de profil":"Couverture";
+      galleries[item.media_type].push(
+        `<div class="profile-history-item">
+          <button type="button" class="photo-thumb-button"
+            data-photo-url="${escapeHTML(url)}"
+            data-photo-title="${title}"
+            data-photo-id="${escapeHTML(item.id)}"
+            data-owner-id="${escapeHTML(item.owner_id)}"
+            data-storage-bucket="${escapeHTML(item.storage_bucket)}"
+            data-storage-path="${escapeHTML(item.storage_path)}"
+            data-is-current="false"
+            aria-label="Agrandir : ${title}">
+            <img src="${escapeHTML(url)}" alt="${title}" loading="lazy">
+          </button>
+          <p>${labels[item.visibility]||"Privé"}</p>
+          <p>${escapeHTML(dateText(item.created_at))}</p>
+        </div>`
+      );
+    }
+  }
+
+  $("externalAvatarHistory").innerHTML=galleries.avatar.join("")||empty;
+  $("externalCoverHistory").innerHTML=galleries.cover.join("")||empty;
+  return {avatar:current.avatar,cover:current.cover,items:currentItems};
+}
+
+async function openExternalProfile(userId){
+  if(!userId || userId===currentUserId) return;
+
+  $("workspace").classList.add("external-profile-mode");
+  $("membersPanel").classList.add("hidden");
+  $("externalProfilePanel").classList.remove("hidden");
+  $("externalProfileName").textContent="Chargement...";
+  $("externalProfileUsername").textContent="";
+  $("externalProfileBio").textContent="";
+  $("externalProfileAvatar").src="";
+  $("externalProfileAvatar").style.visibility="hidden";
+  $("externalCoverPhotoOpen").style.backgroundImage="none";
+  $("externalAvatarHistory").textContent="Chargement...";
+  $("externalCoverHistory").textContent="Chargement...";
+
+  try{
+    const result=await client.from("social_profiles")
+      .select("user_id,username,display_name,bio")
+      .eq("user_id",userId)
+      .maybeSingle();
+
+    if(result.error) throw result.error;
+    if(!result.data) throw new Error("Profil introuvable ou non accessible.");
+
+    const profile=result.data;
+    $("externalProfileName").textContent=profile.display_name||"Membre BAWES";
+    $("externalProfileUsername").textContent=profile.username?"@"+profile.username:"";
+    $("externalProfileBio").textContent=profile.bio||"Bienvenue sur BAWES SOCIAL.";
+
+    const media=await loadExternalProfileMedia(userId);
+
+    externalPhotoMedia=media.items||{avatar:null,cover:null};
+    externalPhotoUrls={avatar:media.avatar,cover:media.cover};
+    if(media.avatar){
+      $("externalProfileAvatar").src=media.avatar;
+      $("externalProfileAvatar").style.visibility="visible";
+    }
+    if(media.cover){
+      $("externalCoverPhotoOpen").style.backgroundImage=
+        "url("+JSON.stringify(media.cover)+")";
+    }
+  }catch(error){
+    $("externalProfileBio").textContent=
+      "Impossible de charger ce profil : "+(error.message||String(error));
+    $("externalAvatarHistory").textContent="";
+    $("externalCoverHistory").textContent="";
+  }
+}
+
+$("externalProfileBack").addEventListener("click",()=>{
+  $("externalProfilePanel").classList.add("hidden");
+  $("workspace").classList.remove("external-profile-mode");
+  $("membersPanel").classList.remove("hidden");
+});
+
+["memberSearchResults","followRequests","myFollows"].forEach(id=>{
+  $(id).addEventListener("click",event=>{
+   const photo=event.target.closest("[data-friend-photo]");
+   if(photo){
+    event.preventDefault();
+    openProfilePhotoViewer(photo.dataset.friendPhoto,photo.dataset.friendPhotoTitle||"Photo du membre");
+    return;
+   }
+   const button=event.target.closest("button[data-view-profile]");
+   if(!button) return;
+   event.preventDefault();
+   openExternalProfile(button.dataset.viewProfile);
+  });
+});
+
+["externalAvatarHistory","externalCoverHistory"].forEach(id=>{
+  $(id).addEventListener("click",event=>{
+    const button=event.target.closest(".photo-thumb-button");
+    if(!button) return;
+
+    openProfilePhotoViewer(button.dataset.photoUrl,button.dataset.photoTitle,{
+      id:button.dataset.photoId,
+      owner_id:button.dataset.ownerId,
+      storage_bucket:button.dataset.storageBucket,
+      storage_path:button.dataset.storagePath,
+      is_current:false
+    });
+  });
+});
+
+async function handleFollowAction(event){
+ const button=event.target.closest("button[data-follow-action]");
+ if(!button || button.disabled)return;
+
+ const action=button.dataset.followAction;
+ const target=button.dataset.user;
+ if(!target || !currentUserId)return;
+
+ const originalLabel=button.textContent;
+ button.disabled=true;
+ button.textContent="Patiente...";
+
+ try{
+  let result;
+
+  if(action==="follow"){
+   result=await client.from("social_follows").insert({
+    follower_id:currentUserId,followed_id:target
+   });
+  }else if(action==="unfollow"){
+   result=await client.rpc("social_unfollow",{target_user:target});
+  }else if(action==="retry"){
+   result=await client.rpc("social_retry_follow_request",{target_user:target});
+  }else if(action==="accept" || action==="reject"){
+   result=await client.rpc("social_respond_to_follow_request",{
+    requester_id:target,
+    decision:action==="accept"?"accepted":"rejected"
+   });
+  }else{
+   return;
+  }
+
+  if(result?.error){
+   status("Action impossible : "+result.error.message);
+  }else if(action==="retry" && result.data!==true){
+   status("Aucune demande refusée à relancer.");
+  }else{
+   status(action==="retry"?"Demande renvoyée.":"Action effectuée.");
+  }
+
+  await loadFollowData();
+  if($("memberSearch").value.trim().length>=2)await searchMembers();
+
+ }catch(error){
+  status("Erreur inattendue : "+(error?.message||String(error)));
+ }finally{
+  if(button.isConnected){
+   button.disabled=false;
+   button.textContent=originalLabel;
+  }
+ }
+}
+
+$("searchMembersButton").addEventListener("click",searchMembers);
+$("memberSearch").addEventListener("keydown",event=>{
+ if(event.key==="Enter"){
+  event.preventDefault();
+  searchMembers();
+ }
+});
+$("refreshFollowRequestsButton").addEventListener("click",loadFollowData);
+$("memberSearchResults").addEventListener("click",handleFollowAction);
+$("followRequests").addEventListener("click",handleFollowAction);
+$("myFollows").addEventListener("click",handleFollowAction);
+
+$("refreshButton").addEventListener("click",loadFeed);
+
+
+let pendingSignupContact = "";
+let pendingSignupMethod = "";
+
+async function handleSocialSignup(event) {
+    event.preventDefault();
+
+    const contact = $("signupContact").value.trim();
+    const password = $("signupPassword").value;
+    const confirmation = $("signupPasswordConfirm").value;
+
+    if (password.length < 8) return status("Mot de passe : 8 caractères minimum.");
+    if (password !== confirmation) return status("Les mots de passe ne correspondent pas.");
+
+    const day = Number($("signupBirthDay").value);
+    const month = Number($("signupBirthMonth").value);
+    const year = Number($("signupBirthYear").value);
+    const birth = new Date(Date.UTC(year, month - 1, day));
+
+    if (!day || !month || !year ||
+        birth.getUTCFullYear() !== year ||
+        birth.getUTCMonth() !== month - 1 ||
+        birth.getUTCDate() !== day ||
+        birth > new Date()) {
+        return status("Vérifie la date de naissance : jour, mois et année.");
+    }
+
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
+    const isPhone = /^\+[1-9]\d{7,14}$/.test(contact);
+
+    if (!isEmail && !isPhone) {
+        return status("Entre un email valide ou un téléphone international au format +indicatif.");
+    }
+
+    const lastName = $("signupLastName").value.trim();
+    const postName = $("signupPostName").value.trim();
+    const firstName = $("signupFirstName").value.trim();
+    const fullName = [lastName, postName, firstName].join(" ");
+
+    const metadata = {
+        full_name: fullName,
+        last_name: lastName,
+        post_name: postName,
+        first_name: firstName,
+        birth_date: `${year}-${String(month).padStart(2,"0")}-${String(day).padStart(2,"0")}`,
+        phone: isPhone ? contact : ""
+    };
+
+    status("Création du compte BAWES SOCIAL...");
+
+    const credentials = {
+        password,
+        options: { data: metadata }
+    };
+
+    if (isEmail) credentials.email = contact.toLowerCase();
+    else credentials.phone = contact;
+
+    const { data, error } = await client.auth.signUp(credentials);
+
+    if (error) return status("Erreur d'inscription : " + error.message);
+    if (!data.user) return status("Création du compte non confirmée.");
+
+    pendingSignupContact = isEmail ? contact.toLowerCase() : contact;
+    pendingSignupMethod = isEmail ? "email" : "phone";
+
+    status(isEmail
+        ? "Compte créé. Consulte ton email et saisis le code OTP reçu."
+        : "Demande de création envoyée. L'envoi du SMS nécessite un fournisseur SMS configuré.");
+}
+
+async function handleSocialOtp(event) {
+    event.preventDefault();
+
+    if (!pendingSignupContact) {
+        return status("Crée d'abord ton compte sur cet appareil.");
+    }
+
+    const token = $("socialOtpCode").value.trim();
+    if (!/^\d{6}$/.test(token)) return status("Le code OTP doit contenir 6 chiffres.");
+
+    const args = {
+        token,
+        type: pendingSignupMethod === "email" ? "signup" : "sms"
+    };
+
+    if (pendingSignupMethod === "email") args.email = pendingSignupContact;
+    else args.phone = pendingSignupContact;
+
+    const { data, error } = await client.auth.verifyOtp(args);
+    if (error) return status("Erreur de vérification : " + error.message);
+
+    pendingSignupContact = "";
+    pendingSignupMethod = "";
+    $("socialOtpCode").value = "";
+
+    if (data.user) await loadProfile(data.user);
+    else status("Code vérifié. Tu peux maintenant te connecter.");
+}
+
+async function handleSocialLogin(event) {
+    event.preventDefault();
+
+    const contact = $("socialLoginContact").value.trim();
+    const password = $("socialLoginPassword").value;
+
+    const credentials = contact.includes("@")
+        ? { email: contact.toLowerCase(), password }
+        : { phone: contact, password };
+
+    if (credentials.phone && !/^\+[1-9]\d{7,14}$/.test(credentials.phone)) {
+        return status("Téléphone au format international requis : +indicatif...");
+    }
+
+    status("Connexion à BAWES SOCIAL...");
+    const { data, error } = await client.auth.signInWithPassword(credentials);
+
+    if (error) return status("Erreur de connexion : " + error.message);
+    if (data.user) await loadProfile(data.user);
+}
+
+$("socialSignupForm").addEventListener("submit", handleSocialSignup);
+$("socialOtpForm").addEventListener("submit", handleSocialOtp);
+$("socialLoginForm").addEventListener("submit", handleSocialLogin);
+
+$("logoutButton").addEventListener("click",async()=>{
+    profileLoadGeneration++;
+    feedLoadGeneration++;
+    feedBusy=false;
+    currentUserId=null;
+    currentProfile=null;
+    profileLoadingPromise=null;
+    profileLoadingUserId=null;
+
+    await client.auth.signOut();
+$("logoutButton").style.display="none";
+    hideAll();
+    $("login").classList.remove("hidden");
+    status("Déconnexion de BAWES SOCIAL réussie.");
+});
+
+client.auth.onAuthStateChange((event,session)=>{
+    if(session?.user){
+        $("logoutButton").style.display="inline-flex";
+        if(currentUserId!==session.user.id){
+            profileLoadGeneration++;
+    feedLoadGeneration++;
+    feedBusy=false;
+            currentUserId=session.user.id;
+            currentProfile=null;
+            profileLoadingPromise=null;
+            profileLoadingUserId=null;
+        }
+        setTimeout(()=>loadProfile(session.user),0);
+    }else{
+        profileLoadGeneration++;
+    feedLoadGeneration++;
+    feedBusy=false;
+        currentUserId=null;
+        $("logoutButton").style.display="none";
+        currentProfile=null;
+        profileLoadingPromise=null;
+        profileLoadingUserId=null;
+        hideAll();
+        $("login").classList.remove("hidden");
+        status("Connecte-toi à BAWES SOCIAL.");
+    }
+});
+
+(async()=>{
+const {data,error}=await client.auth.getSession();
+if(error){
+status("Erreur de session : "+error.message);
+return;
+}
+if(data.session?.user){
+await loadProfile(data.session.user);
+}else{
+hideAll();
+$("login").classList.remove("hidden");
+status("Connecte-toi à BAWES SOCIAL.");
+}
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .catch(error => console.error("Erreur PWA :", error));
+  });
+}
+</script>
+
+<nav class="social-bottom-nav" id="socialBottomNav" aria-label="Navigation principale BAWES SOCIAL">
+  <button type="button" class="active" data-home-nav="home"><span>⌂</span>Accueil</button>
+  <button type="button" data-home-nav="friends"><span>♧</span>Amis</button>
+  <button type="button" data-home-nav="messages"><span>✉</span>Messages</button>
+  <button type="button" data-home-nav="reels"><span>▶</span>BAWES RÉELS</button>
+  <button type="button" data-home-nav="alerts"><span>♢</span>Alertes</button>
+  <button type="button" data-home-nav="dashboard"><span>▦</span>Tableau</button>
+</nav>
+<script>
+(function(){
+  const byId=id=>document.getElementById(id);
+  function scrollToId(id){const el=byId(id);if(el)el.scrollIntoView({behavior:"smooth",block:"start"});}
+  byId("quickComposeButton")?.addEventListener("click",()=>{scrollToId("postPanel");setTimeout(()=>byId("postContent")?.focus(),350);});
+  byId("quickPublishButton")?.addEventListener("click",()=>{scrollToId("postPanel");setTimeout(()=>byId("postContent")?.focus(),350);});
+  byId("quickPhotoButton")?.addEventListener("click",()=>{scrollToId("postPanel");setTimeout(()=>byId("postFiles")?.click(),350);});
+  byId("quickVideoButton")?.addEventListener("click",()=>{scrollToId("postPanel");setTimeout(()=>byId("postFiles")?.click(),350);});
+  byId("storyAddButton")?.addEventListener("click",()=>{if(typeof status==="function")status("L'espace Stories sera activé dans une prochaine étape. Aucune story n'a été publiée.");});
+  byId("homeRefreshButton")?.addEventListener("click",()=>byId("refreshButton")?.click());
+  const nav=byId("socialBottomNav");
+    nav?.querySelectorAll("button[data-home-nav]").forEach(b=>b.classList.toggle("active",b.dataset.homeNav==="home"));
+  nav?.addEventListener("click",event=>{
+    const button=event.target.closest("button[data-home-nav]");if(!button)return;
+    nav.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b===button));
+    const target=button.dataset.homeNav;
+    if(target==="home"){scrollToId("homeV1");return;}
+    if(target==="friends"){scrollToId("membersPanel");return;}
+    const labels={messages:"La rubrique Messages sera activée dans une prochaine étape.",reels:"La rubrique Reels sera activée dans une prochaine étape.",alerts:"La rubrique Alertes sera activée dans une prochaine étape.",dashboard:"Le Tableau sera activé dans une prochaine étape."};
+    if(typeof status==="function")status(labels[target]||"Cette rubrique sera activée prochainement.");
+  });
+})();
+</script>
+
+
+<script>
+/* BAWES SOCIAL V4 : nettoyage de l'ancien en-tête */
+(function(){
+ function cleanBawesHeader(){
+   const top=document.getElementById("bawesV3Header");
+   if(!top)return;
+   const actions=top.querySelector(".b3-header-actions");
+   if(!actions)return;
+
+   document.querySelectorAll(".logo").forEach(el=>{
+     if(!top.contains(el) && el.querySelector('img[alt*="BAWES"]')){
+       el.style.display="none";
+     }
+   });
+
+   const oldLogout=document.getElementById("logoutButton");
+   if(oldLogout && !top.contains(oldLogout)){
+     actions.appendChild(oldLogout);
+     oldLogout.style.display="";
+     oldLogout.style.marginLeft="4px";
+   }
+
+   document.querySelectorAll('a[href="bawes-world.html"]').forEach(link=>{
+     if(!top.contains(link)){
+       link.textContent="BAWES SOCIAL";
+       link.style.fontSize="12px";
+       actions.appendChild(link);
+     }
+   });
+
+   document.querySelectorAll(".nav").forEach(nav=>{
+     if(!top.contains(nav))nav.style.display="none";
+   });
+
+   const fakeStories=document.getElementById("bawesV3Stories");
+   if(fakeStories)fakeStories.remove();
+
+   document.querySelectorAll("body *").forEach(el=>{
+     if(el.children.length===0 &&
+        el.textContent.trim()==="Le Tableau sera activé dans une prochaine étape."){
+       el.textContent="";
+     }
+   });
+ }
+ if(document.readyState==="loading"){
+   document.addEventListener("DOMContentLoaded",cleanBawesHeader);
+ }else{cleanBawesHeader();}
+})();
+</script>
+
+
+<script id="bawes-social-facebook-behavior">
+document.addEventListener('DOMContentLoaded',function(){
+ const profile=document.getElementById('myProfilePanel');
+ if(profile){profile.style.display='none';}
+ const post=document.getElementById('postPanel');
+ if(post){post.classList.add('bawes-post-modal');const backdrop=document.createElement('div');backdrop.id='bawesPostBackdrop';document.body.appendChild(backdrop);const close=document.createElement('button');close.id='bawesClosePost';close.type='button';close.textContent='✕';post.insertBefore(close,post.firstChild);function shut(){post.classList.remove('open');backdrop.classList.remove('open');}function show(){post.classList.add('open');backdrop.classList.add('open');}close.addEventListener('click',shut);backdrop.addEventListener('click',shut);document.addEventListener('keydown',e=>{if(e.key==='Escape')shut();});const quick=document.getElementById('quickPublishButton');if(quick)quick.addEventListener('click',function(e){e.preventDefault();show();});const openers=document.querySelectorAll('[data-open-post],.quick-publish,.publish-open');openers.forEach(b=>b.addEventListener('click',function(e){e.preventDefault();show();}));}
+ const profileTriggers=document.querySelectorAll('[data-open-profile],#accountProfileButton,#profileMenuButton');profileTriggers.forEach(b=>b.addEventListener('click',function(){document.body.classList.add('bawes-own-profile');window.scrollTo(0,0);}));
+ const back=document.querySelector('#profileBackButton,[data-back-home]');if(back)back.addEventListener('click',function(){document.body.classList.remove('bawes-own-profile');});
+});
+</script>
+
+<script id="bawes-facebook-page-navigation">
+(function(){
+ function init(){
+  const workspace=document.getElementById('workspace');
+  if(!workspace||document.getElementById('bawesAppHeader'))return;
+  const home=document.getElementById('homeV1');
+  const profile=document.getElementById('myProfilePanel');
+  const members=document.getElementById('membersPanel');
+  const external=document.getElementById('externalProfilePanel');
+  const post=document.getElementById('postPanel');
+  const feed=document.getElementById('feedPanel');
+  if(!home||!profile||!members||!post||!feed)return;
+
+  const direct=[...workspace.children];
+  const profileEdit=direct.find(el=>el!==profile&&el.classList.contains('panel')&&el.querySelector('#profileForm'));
+  const profileHistory=direct.find(el=>el!==profile&&el.classList.contains('panel')&&el.textContent.includes('Historique des photos'));
+  const header=document.createElement('header');header.id='bawesAppHeader';
+  header.innerHTML=`<div class="bawes-head-row"><div class="bawes-brand"><span>BAWES</span> SOCIAL</div><div class="bawes-head-actions"><button type="button" class="bawes-icon-btn" id="bawesSearchOpen" aria-label="Recherche">⌕</button><button type="button" class="bawes-icon-btn top-badge" data-page="messages" aria-label="Messages">☏<i>3</i></button><button type="button" class="bawes-icon-btn top-badge" data-page="alerts" aria-label="Notifications">♧<i>5</i></button><div class="legacy-controls"><button type="button" id="bawesComposeOpen" aria-label="Créer une publication">＋</button><button type="button" id="bawesMenuOpen" aria-label="Menu">☰</button></div></div><div id="bawesMenuPanel"><button type="button" data-go="profile">👤 Mon profil</button><button type="button" data-go="home">⌂ Accueil</button><button type="button" data-go="friends">♧ Amis</button><button type="button" data-go="settings">⚙ Paramètres</button></div></div><nav class="bawes-top-nav" aria-label="Navigation principale"><button type="button" data-page="home" class="active" aria-label="Accueil"><span class="nav-icon">⌂</span><span class="bawes-nav-label">Accueil</span></button><button type="button" data-page="friends" aria-label="Amis"><span class="nav-icon">♧</span><span class="bawes-nav-label">Amis</span></button><button type="button" data-page="reels" aria-label="Vidéos"><span class="nav-icon">▣</span><span class="bawes-nav-label">Vidéos</span></button><button type="button" data-page="messages" aria-label="Messages"><span class="nav-icon">☏</span><span class="bawes-nav-label">Messages</span></button><button type="button" data-page="alerts" aria-label="Notifications"><span class="nav-icon">♧</span><span class="bawes-nav-label">Notifications</span></button><button type="button" id="bawesBottomMenuOpen" aria-label="Menu"><span class="nav-icon">☻</span><span class="bawes-nav-label">Menu</span></button></nav></header>`;
+  workspace.insertBefore(header,workspace.firstChild);
+  const host=document.createElement('div');host.id='bawesPageHost';
+  const makePage=(id)=>{const el=document.createElement('section');el.className='bawes-page';el.id=id;host.appendChild(el);return el;};
+  const homePage=makePage('homePage'),friendsPage=makePage('friendsPage'),profilePage=makePage('profilePage'),searchPage=makePage('searchPage');
+  const messagesPage=makePage('messagesPage'),reelsPage=makePage('reelsPage'),alertsPage=makePage('alertsPage'),dashboardPage=makePage('dashboardPage');
+  workspace.insertBefore(host,header.nextSibling);
+  // Keep the existing composer, Stories and feed module intact, but isolate them on Home.
+  [...home.children].forEach(el=>{if(el.matches('.home-composer,.home-stories,.home-feed-heading'))homePage.appendChild(el);});
+  home.remove();
+  // Ordre du fil comme sur la maquette : stories, compositeur, puis publications.
+  const storiesBlock=homePage.querySelector('.home-stories');
+  const composerBlock=homePage.querySelector('.home-composer');
+  if(storiesBlock&&composerBlock)homePage.insertBefore(storiesBlock,composerBlock);
+  homePage.appendChild(feed);
+  // Profile-only components are grouped together, away from the Home feed.
+  profilePage.appendChild(profile);if(profileEdit)profilePage.appendChild(profileEdit);if(profileHistory)profilePage.appendChild(profileHistory);
+  // Member search, follow requests and external member profiles belong only to Friends.
+  friendsPage.appendChild(members);if(external)friendsPage.appendChild(external);
+  // Keep the existing post form and its event listeners as a modal, not a feed section.
+  if(post.parentElement!==workspace)workspace.appendChild(post);
+  const makePlaceholder=(page,title,description)=>{page.innerHTML=`<div class="bawes-placeholder"><h2>${title}</h2><p>${description}</p></div>`;};
+  makePlaceholder(messagesPage,'Messages','Votre espace de conversations BAWES SOCIAL.');
+  reelsPage.innerHTML=`
+  <section class="reels-shell">
+   <header class="reels-heading"><div><h2>BAWES RÉELS</h2><p>Les vidéos de la communauté</p></div><button type="button" id="reelsRefresh" aria-label="Actualiser les vidéos">↻</button></header>
+   <div id="reelsFeed" class="reels-feed" aria-live="polite"><div class="reels-loading">Chargement des vidéos…</div></div>
+  </section>`;
+  makePlaceholder(alertsPage,'Alertes','Vos notifications et demandes seront affichées ici.');
+  makePlaceholder(dashboardPage,'Tableau de bord','Accédez aux outils et statistiques de votre compte.');
+  searchPage.innerHTML='<div class="panel"><h2>Recherche</h2><label for="bawesGlobalSearch">Rechercher un membre</label><input id="bawesGlobalSearch" type="search" placeholder="Nom affiché ou nom d’utilisateur…"><button type="button" id="bawesGlobalSearchButton">Rechercher</button><p>La recherche affiche les résultats dans la rubrique Amis.</p></div>';
+
+  let reelsLoading=false;
+  let reelsGeneration=0;
+  const reelMediaByPost=new Map();
+  const videoUrlPattern=/\.(mp4|m4v|webm|ogv|mov)(?:$|[?#])/i;
+  const isVideoPost=post=>{
+   if(!post?.media_url)return false;
+   try{return videoUrlPattern.test(new URL(post.media_url,location.href).pathname);}
+   catch{return videoUrlPattern.test(post.media_url);}
+  };
+  const reelsEscape=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  const reelsProfileName=profile=>reelsEscape(profile?.display_name||profile?.username||"Membre BAWES");
+
+  async function loadReels(){
+   if(reelsLoading)return;
+   const generation=++reelsGeneration;
+   const userId=currentUserId;
+   const target=$("reelsFeed");
+   if(!target)return;
+   if(!userId){target.innerHTML='<div class="reels-empty">Connectez-vous pour voir les vidéos.</div>';return;}
+   reelsLoading=true;
+   target.innerHTML='<div class="reels-loading">Chargement des vidéos…</div>';
+   try{
+    const [legacyResult,mediaResult]=await Promise.all([
+     client.from("social_posts").select("id,author_id,content,media_url,visibility,created_at").not("media_url","is",null).order("created_at",{ascending:false}).limit(100),
+     client.from("social_post_media").select("id,post_id,author_id,storage_bucket,storage_path,original_filename,mime_type,created_at,position").eq("media_type","video").order("created_at",{ascending:false}).limit(100)
+    ]);
+    if(generation!==reelsGeneration)return;
+    if(legacyResult.error)throw legacyResult.error;
+    if(mediaResult.error)throw mediaResult.error;
+    const legacyVideos=(legacyResult.data||[]).filter(isVideoPost).map(post=>({...post,reelMedia:null}));
+    const mediaRows=mediaResult.data||[];
+    const mediaPostIds=[...new Set(mediaRows.map(row=>row.post_id))];
+    let mediaPosts=[];
+    if(mediaPostIds.length){const mediaPostsResult=await client.from("social_posts").select("id,author_id,content,media_url,visibility,created_at").in("id",mediaPostIds);if(mediaPostsResult.error)throw mediaPostsResult.error;mediaPosts=mediaPostsResult.data||[];}
+    const mediaPostMap=new Map(mediaPosts.map(post=>[post.id,post]));
+    const structuredVideos=[];
+    for(const row of mediaRows){
+     const post=mediaPostMap.get(row.post_id);if(!post)continue;
+     const signed=await client.storage.from(row.storage_bucket).createSignedUrl(row.storage_path,3600);
+     if(signed.error||!signed.data?.signedUrl)continue;
+     structuredVideos.push({...post,media_url:signed.data.signedUrl,reelMedia:{id:row.id,storage_bucket:row.storage_bucket,storage_path:row.storage_path,mime_type:row.mime_type}});
+    }
+    const structuredPostIds=new Set(structuredVideos.map(post=>post.id));
+    const videos=[...structuredVideos,...legacyVideos.filter(post=>!structuredPostIds.has(post.id))].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+    reelMediaByPost.clear();videos.forEach(post=>reelMediaByPost.set(post.id,post.reelMedia||{legacyUrl:post.media_url}));
+    if(!videos.length){
+     target.innerHTML='<div class="reels-empty"><strong>Aucune vidéo pour le moment.</strong><p>Les vidéos publiées avec un lien média MP4, M4V, WebM, OGV ou MOV apparaîtront ici.</p></div>';
+     return;
+    }
+    const authorIds=[...new Set(videos.map(v=>v.author_id))];
+    const postIds=videos.map(v=>v.id);
+    const [profilesResult,likesResult,commentsResult]=await Promise.all([
+     client.from("social_profiles").select("user_id,display_name,username,avatar_url").in("user_id",authorIds),
+     client.from("social_likes").select("post_id,user_id").in("post_id",postIds),
+     client.from("social_comments").select("id,post_id,author_id,content,created_at").in("post_id",postIds).order("created_at",{ascending:true})
+    ]);
+    if(generation!==reelsGeneration)return;
+    if(profilesResult.error)throw profilesResult.error;
+    if(likesResult.error)throw likesResult.error;
+    if(commentsResult.error)throw commentsResult.error;
+    const profiles=new Map((profilesResult.data||[]).map(p=>[p.user_id,p]));
+    const commentRows=commentsResult.data||[];
+    const commentIds=commentRows.map(c=>c.id);
+    const commentAuthorIds=[...new Set(commentRows.map(c=>c.author_id))];
+    const [commentProfilesResult,commentLikesResult,repliesResult]=await Promise.all([
+     commentAuthorIds.length?client.from("social_profiles").select("user_id,display_name,username,avatar_url").in("user_id",commentAuthorIds):Promise.resolve({data:[],error:null}),
+     commentIds.length?client.from("social_comment_likes").select("comment_id,user_id").in("comment_id",commentIds):Promise.resolve({data:[],error:null}),
+     commentIds.length?client.from("social_comment_replies").select("id,comment_id,author_id,content,created_at").in("comment_id",commentIds).order("created_at",{ascending:true}):Promise.resolve({data:[],error:null})
+    ]);
+    if(generation!==reelsGeneration)return;
+    const missingSchema=commentLikesResult.error||repliesResult.error;
+    const commentProfiles=new Map((commentProfilesResult.data||[]).map(p=>[p.user_id,p]));
+    const allProfiles=[...profiles.values(),...commentProfiles.values()];
+    await enrichFriendAvatars(allProfiles);
+    if(generation!==reelsGeneration)return;
+    const avatarOf=profile=>profile?.avatar_url||"";
+    const likes=likesResult.data||[];
+    const commentLikes=commentLikesResult.data||[];
+    const replies=repliesResult.data||[];
+    const cardHtml=videos.map(post=>{
+     const author=profiles.get(post.author_id)||{};
+     const avatar=avatarOf(author);
+     const postLikes=likes.filter(item=>item.post_id===post.id);
+     const liked=postLikes.some(item=>item.user_id===userId);
+     const postComments=commentRows.filter(item=>item.post_id===post.id);
+     const commentsHtml=postComments.map(comment=>{
+      const person=commentProfiles.get(comment.author_id)||{};
+      const personAvatar=avatarOf(person);
+      const cLikes=commentLikes.filter(item=>item.comment_id===comment.id);
+      const cLiked=cLikes.some(item=>item.user_id===userId);
+      const replyHtml=replies.filter(r=>r.comment_id===comment.id).map(reply=>{
+       const replyAuthor=commentProfiles.get(reply.author_id)||{};
+       return `<div class="reels-reply"><strong>${reelsProfileName(replyAuthor)}</strong><p>${reelsEscape(reply.content)}</p><small>${reelsEscape(dateText(reply.created_at))}</small></div>`;
+      }).join("");
+      return `<article class="reels-comment" data-comment-id="${reelsEscape(comment.id)}">
+       <button class="reels-comment-avatar" type="button" data-reels-photo="${reelsEscape(personAvatar)}" data-reels-person="${reelsProfileName(person)}">${personAvatar?`<img src="${reelsEscape(personAvatar)}" alt="">`:"B"}</button>
+       <div class="reels-comment-body"><div class="reels-comment-bubble"><strong>${reelsProfileName(person)}</strong><p>${reelsEscape(comment.content)}</p></div>
+        <div class="reels-comment-tools"><small>${reelsEscape(dateText(comment.created_at))}</small><button type="button" data-comment-like="${reelsEscape(comment.id)}" class="${cLiked?"is-liked":""}">♥ ${cLikes.length}</button><button type="button" data-reply-toggle="${reelsEscape(comment.id)}">Répondre</button></div>
+        <div class="reels-replies">${replyHtml}</div>
+        <form class="reels-reply-form" data-reply-form="${reelsEscape(comment.id)}" hidden><input name="reply" maxlength="1000" placeholder="Écrire une réponse…" required><button type="submit">Envoyer</button></form>
+       </div></article>`;
+     }).join("");
+     return `<article class="reels-video-card" data-reel-post="${reelsEscape(post.id)}">
+      <div class="reels-author-row">
+       <button class="reels-author-avatar" type="button" data-reels-photo="${reelsEscape(avatar)}" data-reels-person="${reelsProfileName(author)}" aria-label="Agrandir la photo de profil">${avatar?`<img src="${reelsEscape(avatar)}" alt="">`:"B"}</button>
+       <button class="reels-author-info" type="button" data-reels-profile="${reelsEscape(post.author_id)}"><strong>${reelsProfileName(author)}</strong><small>${author.username?"@"+reelsEscape(author.username)+" · ":""}${reelsEscape(dateText(post.created_at))}</small></button>
+       <button class="reels-profile-link" type="button" data-reels-profile="${reelsEscape(post.author_id)}">Profil</button>
+      </div>
+      ${post.content?`<p class="reels-caption">${reelsEscape(post.content)}</p>`:""}
+      <div class="reels-video-frame"><video controls playsinline preload="metadata" src="${reelsEscape(post.media_url)}"></video></div>
+      <div class="reels-count-row"><span>♥ ${postLikes.length} J’aime</span><span>${postComments.length} commentaires</span></div>
+      <div class="reels-main-actions">
+       <button type="button" data-reel-like="${reelsEscape(post.id)}" class="${liked?"is-liked":""}">♥ ${liked?"Aimé":"J’aime"}</button>
+       <button type="button" data-reel-comment-focus="${reelsEscape(post.id)}">▢ Commenter</button>
+       <button type="button" data-reel-share="${reelsEscape(post.id)}">↗ Partager</button>
+       <button type="button" data-reel-download="${reelsEscape(post.id)}">↓ Télécharger</button>
+      </div>
+      <section class="reels-comments"><h3>Commentaires</h3>${commentsHtml||'<p class="reels-no-comments">Aucun commentaire. Sois le premier à réagir.</p>'}
+       <form class="reels-comment-form" data-reel-comment-form="${reelsEscape(post.id)}"><input name="comment" maxlength="2000" placeholder="Écrire un commentaire…" required><button type="submit">Envoyer</button></form>
+      </section>
+      ${missingSchema?'<p class="reels-schema-note">Pour activer les J’aime et les réponses aux commentaires, exécute le fichier SQL de configuration fourni avec cette version.</p>':""}
+     </article>`;
+    }).join("");
+    target.innerHTML=cardHtml;
+    target.querySelectorAll("[data-reel-like]").forEach(button=>button.addEventListener("click",()=>toggleReelLike(button.dataset.reelLike)));
+    target.querySelectorAll("[data-reel-comment-focus]").forEach(button=>button.addEventListener("click",()=>{
+     target.querySelector(`[data-reel-comment-form="${CSS.escape(button.dataset.reelCommentFocus)}"] input`)?.focus();
+    }));
+    target.querySelectorAll("[data-reel-share]").forEach(button=>button.addEventListener("click",()=>shareReel(button.dataset.reelShare)));
+    target.querySelectorAll("[data-reel-download]").forEach(button=>button.addEventListener("click",()=>downloadReel(button.dataset.reelDownload)));
+    target.querySelectorAll("[data-reel-profile]").forEach(button=>button.addEventListener("click",()=>{
+     const id=button.dataset.reelsProfile;
+     showPage("friends");
+     openExternalProfile(id);
+    }));
+    target.querySelectorAll("[data-reels-photo]").forEach(button=>button.addEventListener("click",()=>{
+     if(button.dataset.reelsPhoto)openProfilePhotoViewer(button.dataset.reelsPhoto,button.dataset.reelsPerson||"Photo du membre");
+    }));
+    target.querySelectorAll(".reels-comment-form").forEach(form=>form.addEventListener("submit",event=>addReelComment(event,form.dataset.reelCommentForm)));
+    target.querySelectorAll("[data-comment-like]").forEach(button=>button.addEventListener("click",()=>toggleCommentLike(button.dataset.commentLike)));
+    target.querySelectorAll("[data-reply-toggle]").forEach(button=>button.addEventListener("click",()=>{
+     const form=target.querySelector(`[data-reply-form="${CSS.escape(button.dataset.replyToggle)}"]`);
+     if(form){form.hidden=!form.hidden;if(!form.hidden)form.querySelector("input")?.focus();}
+    }));
+    target.querySelectorAll(".reels-reply-form").forEach(form=>form.addEventListener("submit",event=>addReelReply(event,form.dataset.replyForm)));
+   }catch(error){
+    if(generation===reelsGeneration)target.innerHTML=`<div class="reels-empty"><strong>Impossible de charger BAWES RÉELS.</strong><p>${reelsEscape(error.message||String(error))}</p></div>`;
+   }finally{
+    if(generation===reelsGeneration)reelsLoading=false;
+   }
+  }
+
+  async function toggleReelLike(postId){
+   const existing=await client.from("social_likes").select("id").eq("post_id",postId).eq("user_id",currentUserId).maybeSingle();
+   if(existing.error){status("Erreur J’aime : "+existing.error.message);return;}
+   const result=existing.data
+    ?await client.from("social_likes").delete().eq("id",existing.data.id)
+    :await client.from("social_likes").insert({post_id:postId,user_id:currentUserId});
+   if(result.error){status("Action impossible : "+result.error.message);return;}
+   await loadReels();
+  }
+  async function addReelComment(event,postId){
+   event.preventDefault();
+   const form=event.currentTarget,input=form.querySelector('input[name="comment"]');
+   const content=input.value.trim();if(!content)return;
+   const result=await client.from("social_comments").insert({post_id:postId,author_id:currentUserId,content});
+   if(result.error){status("Commentaire impossible : "+result.error.message);return;}
+   await loadReels();
+  }
+  async function toggleCommentLike(commentId){
+   const existing=await client.from("social_comment_likes").select("comment_id").eq("comment_id",commentId).eq("user_id",currentUserId).maybeSingle();
+   if(existing.error){status("J’aime du commentaire indisponible. Vérifie la configuration SQL.");return;}
+   const result=existing.data
+    ?await client.from("social_comment_likes").delete().eq("comment_id",commentId).eq("user_id",currentUserId)
+    :await client.from("social_comment_likes").insert({comment_id:commentId,user_id:currentUserId});
+   if(result.error){status("Impossible d’aimer ce commentaire : "+result.error.message);return;}
+   await loadReels();
+  }
+  async function addReelReply(event,commentId){
+   event.preventDefault();
+   const form=event.currentTarget,input=form.querySelector('input[name="reply"]');
+   const content=input.value.trim();if(!content)return;
+   const result=await client.from("social_comment_replies").insert({comment_id:commentId,author_id:currentUserId,content});
+   if(result.error){status("Réponse impossible : "+result.error.message);return;}
+   await loadReels();
+  }
+  async function getReelMediaUrl(postId){
+   const media=reelMediaByPost.get(postId);
+   if(!media)return null;
+   if(media.storage_bucket&&media.storage_path){
+    const signed=await client.storage.from(media.storage_bucket).createSignedUrl(media.storage_path,3600);
+    if(signed.error)throw signed.error;
+    return signed.data?.signedUrl||null;
+   }
+   return media.legacyUrl||null;
+  }
+  async function downloadReel(postId){
+   try{
+    const mediaUrl=await getReelMediaUrl(postId);if(!mediaUrl){status("Vidéo introuvable ou accès refusé.");return;}
+    const response=await fetch(mediaUrl);if(!response.ok)throw new Error("Téléchargement refusé par le stockage.");
+    const blob=await response.blob(),url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download="BAWES-REEL-"+postId;a.style.display="none";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+   }catch(error){status("Téléchargement impossible : "+(error.message||String(error)));}
+  }
+  async function shareReel(postId){
+   try{
+    const [mediaUrl,result]=await Promise.all([getReelMediaUrl(postId),client.from("social_posts").select("content").eq("id",postId).maybeSingle()]);
+    if(result.error||!mediaUrl){status("Lien vidéo indisponible ou accès refusé.");return;}
+    const shareData={title:"BAWES RÉELS – BAWES SOCIAL",text:result.data?.content||"Regarde cette vidéo sur BAWES SOCIAL",url:mediaUrl};
+    if(navigator.share)await navigator.share(shareData);
+    else if(navigator.clipboard){await navigator.clipboard.writeText(mediaUrl);status("Lien sécurisé copié. Il est temporaire et expire après environ une heure.");}
+    else status("Le partage n’est pas disponible sur cet appareil.");
+   }catch(error){if(error.name!=="AbortError")status("Partage impossible : "+(error.message||String(error)));}
+  }
+  $("reelsRefresh").addEventListener("click",()=>{reelsLoading=false;loadReels();});
+
+  function showPage(name){
+   const pages={home:homePage,friends:friendsPage,profile:profilePage,search:searchPage,messages:messagesPage,reels:reelsPage,alerts:alertsPage,dashboard:dashboardPage,settings:dashboardPage};
+   Object.values(pages).forEach(p=>p.classList.remove('active'));
+   (pages[name]||homePage).classList.add('active');
+   header.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===name||(name==='search'&&b.dataset.page==='friends')||(name==='profile'&&b.dataset.page==='dashboard')));
+   document.getElementById('bawesMenuPanel').classList.remove('open');
+   window.scrollTo({top:0,behavior:'instant'});
+   if(name==='profile'&&profile)profile.style.display='';
+   if(name==='reels')loadReels();
+  }
+  header.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+  header.querySelector('#bawesMenuOpen').addEventListener('click',()=>document.getElementById('bawesMenuPanel').classList.toggle('open'));
+  header.querySelector('#bawesBottomMenuOpen').addEventListener('click',()=>document.getElementById('bawesMenuPanel').classList.toggle('open'));
+  document.getElementById('bawesMenuPanel').querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.go)));
+  header.querySelector('#bawesSearchOpen').addEventListener('click',()=>{showPage('search');setTimeout(()=>document.getElementById('bawesGlobalSearch')?.focus(),80);});
+  header.querySelector('#bawesComposeOpen').addEventListener('click',()=>document.getElementById('quickPublishButton')?.click());
+  document.getElementById('bawesGlobalSearchButton').addEventListener('click',()=>{
+   const value=document.getElementById('bawesGlobalSearch').value.trim();
+   if(!value)return;
+   const input=document.getElementById('memberSearch');if(input)input.value=value;
+   showPage('friends');document.getElementById('searchMembersButton')?.click();
+  });
+  document.getElementById('bawesGlobalSearch').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('bawesGlobalSearchButton').click();});
+  const logout=document.getElementById('logoutButton');if(logout)document.getElementById('bawesMenuPanel').appendChild(logout);
+  // Remove obsolete and duplicate navigation elements.
+  document.getElementById('socialBottomNav')?.remove();
+  document.querySelectorAll('a[href="bawes-world.html"]').forEach(a=>a.remove());
+  document.querySelectorAll('.nav').forEach(n=>n.remove());
+  document.querySelectorAll('#bawesV3Stories,#bawesV3Left,#bawesV3Right').forEach(el=>el.remove());
+  // The legacy profile-visibility patch hid this panel globally; show it only on its own page.
+  profile.style.display='';
+  showPage('home');
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+
+</body>
+</html>
